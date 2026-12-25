@@ -1,0 +1,13 @@
+{
+  "name": "posebook",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node build.mjs --check && node test.mjs",
+    "build": "npm test && node build.mjs",
+    "dev": "node build.mjs --serve"
+  }
+}

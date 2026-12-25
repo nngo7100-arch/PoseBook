@@ -1,0 +1,26 @@
+{
+  "rewrites": [
+    {
+      "source": "/albums/:fid([a-zA-Z0-9_-]+)",
+      "destination": "https://drive.google.com/embeddedfolderview?id=:fid"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    }
+  ],
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "framework": null
+}

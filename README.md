@@ -1,5 +1,7 @@
 # Posebook
 
+[Xem PoseBook trực tuyến](https://posebook-vercel.vercel.app/)
+
 Thư viện tạo dáng cho studio, sử dụng HTML, CSS và JavaScript. Khách duyệt album và lưu lựa chọn trên thiết bị. Thành viên đã đăng nhập có thể quản lý ảnh Google Drive, đồng bộ mục yêu thích và chia sẻ buổi chụp.
 
 ## Chạy thử

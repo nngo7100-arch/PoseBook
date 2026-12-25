@@ -4,6 +4,8 @@ import { createServer } from "node:http";
 import assert from "node:assert/strict";
 const read = (f) => readFileSync(f, "utf8");
 const cfg = JSON.parse(read("studio.json"));
+const pages = process.env.CF_PAGES === "1";
+if (pages) cfg.origin = "https://posebook-studio.pages.dev";
 const files = ["index.html", "gallery.js", "admin.js", "style.css"];
 const html = read("index.html");
 for (const f of files.slice(1)) assert(html.includes("/" + f), f);
@@ -22,6 +24,11 @@ console.log("Source and configuration checks passed.");
 if (!process.argv.includes("--check")) {
   mkdirSync("dist", { recursive: true });
   for (const file of files) writeFileSync("dist/" + file, read(file));
+  if (pages) {
+    writeFileSync("dist/_worker.js", read("pages-worker.mjs"));
+    writeFileSync("dist/_headers", "/*\n" + JSON.parse(read("vercel.json")).headers[0].headers
+      .map(({key,value}) => "  " + key + ": " + value).join("\n") + "\n");
+  }
   writeFileSync(
     "dist/config.js",
     "window.poseConfig = location.origin === " +

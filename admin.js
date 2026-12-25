@@ -61,7 +61,8 @@
     frame = document.createElement("iframe");
     frame.hidden = true;
     frame.title = "Kết nối Drive";
-    frame.src = endpoint + "?posebook=" + nonce;
+    frame.src = endpoint + "?posebook=" + nonce +
+      (location.origin === "https://posebook-studio.pages.dev" ? "&pages=1" : "");
     document.body.append(frame);
     timer = setTimeout(() => {
       if (!port) {

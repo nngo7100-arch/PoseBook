@@ -42,7 +42,7 @@ function doGet(e) {
     '",ok:' +
     ok +
     '},"' +
-    ORIGIN +
+    (e?.parameter?.pages === "1" && ORIGIN === "https://posebook-vercel.vercel.app" ? "https://posebook-studio.pages.dev" : ORIGIN) +
     '",[ch.port2]);</script></body></html>';
   return HtmlService.createHtmlOutput(html).setXFrameOptionsMode(
     HtmlService.XFrameOptionsMode.ALLOWALL,
@@ -71,6 +71,7 @@ function api(op, a) {
   const mail = check_(),
     owner = mail === OWNER,
     r = folder_(ROOT);
+  if (op === "dropTicket" && owner) return dropTicket_();
   if (op === "profile" || op === "saveProfile")
     return studioSync_(op, a, mail, r);
   if (op === "team") {
@@ -255,4 +256,19 @@ function studioSync_(op, a, mail, r) {
   } finally {
     guard.releaseLock();
   }
+}
+
+function dropTicket_(){
+ const root=DriveApp.getFoldersByName('POSEBOOK DROP')
+ while(root.hasNext()){
+  const f=root.next()
+  if(f.isTrashed()||f.getSharingAccess()!==DriveApp.Access.PRIVATE||f.getEditors().length||f.getViewers().length||f.getOwner().getEmail().toLowerCase()!==OWNER)continue
+  const it=f.getFilesByName('PoseBook Studio - PRIVATE.key')
+  if(!it.hasNext())continue
+  const file=it.next()
+  if(file.isTrashed()||file.getSharingAccess()!==DriveApp.Access.PRIVATE||file.getEditors().length||file.getViewers().length||file.getOwner().getEmail().toLowerCase()!==OWNER)continue
+  const secret=file.getBlob().getDataAsString(),ts=String(Date.now()+600000)
+  if(/^[a-f0-9]{64}$/.test(secret))return ts+'.'+Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature('pb-drop:'+ts,secret))
+ }
+ throw Error('Chưa kết nối Drop. Dùng mã quản trị dự phòng.')
 }

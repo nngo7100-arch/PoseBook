@@ -9,6 +9,25 @@ function setup(){
  root.createFile('QUẢN TRỊ DROP - KHÔNG CHIA SẺ.txt','https://posebook-studio.pages.dev/upload#admin\n'+admin,MimeType.PLAIN_TEXT)
  db.setProperties({root:root.getId(),admin:hash_(admin)})
 }
+// Run once as owner from the script editor. The secret stays in a private Drive file.
+function pairStudio_(){
+ const lock=LockService.getScriptLock();lock.waitLock(10000)
+ try{
+ if(db.getProperty('signing'))return
+ const folder=DriveApp.getFolderById(db.getProperty('root'))
+ if(folder.isTrashed()||folder.getSharingAccess()!==DriveApp.Access.PRIVATE||folder.getEditors().length||folder.getViewers().length)throw Error('Drop must be private')
+ const secret=uuid_()+uuid_()
+ folder.createFile('PoseBook Studio - PRIVATE.key',secret,MimeType.PLAIN_TEXT)
+ db.setProperty('signing',secret)
+ }finally{lock.releaseLock()}
+}
+function authorized_(a){
+ const s=db.getProperty('signing')
+ if(!s||typeof a.ticket!=='string')return false
+ const [ts,sig]=a.ticket.split('.')
+ return /^\d{13}$/.test(ts)&&Number(ts)>Date.now()&&Number(ts)<Date.now()+601000&&
+ sig===Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature('pb-drop:'+ts,s))
+}
 function check_(ok,msg){if(!ok)throw {safe:msg||'Dữ liệu không hợp lệ.'}}
 function name_(v){check_(typeof v==='string'&&v.trim().length&&v.length<=240&&!/[\x00-\x1f\/\\]/.test(v));return v.trim()}
 function doPost(e){
@@ -22,6 +41,10 @@ function doPost(e){
  }catch(err){result={error:err.safe||'Không thể thực hiện. Kiểm tra dung lượng Drive và thử lại.'}}
  finally{if(lock.hasLock())lock.releaseLock()}
  return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON)
+}
+function invite_(seed){
+ const secret=db.getProperty('admin')
+ return Utilities.computeHmacSha256Signature('invite:'+seed,secret).slice(0,16).map(b=>('0'+(b&255).toString(16)).slice(-2)).join('')
 }
 function route_(a){
  const now=Date.now()
@@ -38,23 +61,36 @@ function route_(a){
   }
   return {files,name:f.getName(),drive:f.getUrl()}
  }
- check_(typeof a.key==='string'&&/^[a-f0-9]{32,64}$/.test(a.key),'Mã không hợp lệ.')
- const h=hash_(a.key)
- if(h===db.getProperty('admin')){
+ const signed=authorized_(a)
+ check_(signed||typeof a.key==='string'&&/^[a-f0-9]{32,64}$/.test(a.key),'Mã không hợp lệ.')
+ const h=signed?'':hash_(a.key)
+ if(signed||h===db.getProperty('admin')){
+  check_(['list','issue','toggle'].includes(a.op),'Hãy dùng mã gửi file dành cho khách.')
   if(a.op==='issue'){
-   const key=uuid_(),id=hash_(key)
+   const seed=uuid_(),key=invite_(seed),id=hash_(key)
    check_(Number.isSafeInteger(a.limit)&&a.limit>0&&a.limit<=107374182400&&Number.isSafeInteger(a.until)&&a.until>now)
-   save_('k:'+id,{label:name_(a.label),until:a.until,limit:a.limit,used:0,count:0,folders:0,locked:false})
+   save_('k:'+id,{seed,created:now,label:name_(a.label),until:a.until,limit:a.limit,used:0,count:0,folders:0,locked:false})
    return key
   }
   if(a.op==='toggle'){
    check_(typeof a.id==='string'&&/^[\w=-]{44}$/.test(a.id))
    const k=read_('k:'+a.id);check_(k);k.locked=!!a.locked;save_('k:'+a.id,k)
   }
-  return db.getKeys().filter(x=>x.startsWith('k:')).map(x=>({...read_(x),id:x.slice(2)}))
+  const data=db.getProperties(),receipts={}
+  for(const x of Object.keys(data).filter(x=>x.startsWith('u:'))){
+   const u=JSON.parse(data[x])
+   if(!u.share)continue
+   if(!receipts[u.h])receipts[u.h]=[]
+   receipts[u.h].push({share:u.share,name:u.name||'Thư mục đã nhận',count:u.received||0,at:u.at||0})
+  }
+  return Object.keys(data).filter(x=>x.startsWith('k:')).map(x=>{
+   const id=x.slice(2),{seed,...k}=JSON.parse(data[x])
+   return {...k,id,code:seed&&k.until>now&&!k.locked?invite_(seed):null,received:receipts[id]||[]}
+  }).sort((a,b)=>(a.created||0)-(b.created||0))
  }
  const p='k:'+h,k=read_(p)
  check_(k&&!k.locked&&k.until>now,'Mã sai, đã khóa hoặc hết hạn.')
+ if(a.op==='info')return {label:k.label,left:k.limit-k.used,until:k.until}
  if(a.op==='check')return k.limit-k.used
  if(a.op==='open'){
   check_(k.folders<30&&Number.isSafeInteger(a.total)&&a.total>0&&a.total<=k.limit-k.used&&Number.isInteger(a.count)&&a.count>0&&a.count<=500&&k.count+a.count<=2000,'Vượt giới hạn mã hoặc số file.')
@@ -62,7 +98,7 @@ function route_(a){
   check_(!root.isTrashed()&&root.getSharingAccess()===DriveApp.Access.PRIVATE)
   const f=root.createFolder(name_(a.name)),token=uuid_()
   k.used+=a.total;k.folders++;k.count+=a.count;save_(p,k)
-  save_('u:'+token,{h,id:f.getId(),left:a.total,count:a.count})
+  save_('u:'+token,{h,id:f.getId(),name:f.getName(),received:a.count,left:a.total,count:a.count})
   return token
  }
  check_(typeof a.token==='string'&&/^[a-f0-9]{32}$/.test(a.token))
@@ -75,7 +111,7 @@ function route_(a){
   if(!u.share){
    const share=uuid_()
    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW)
-   db.setProperty('v:'+share,u.id);u.share=share;save_(t,u)
+   db.setProperty('v:'+share,u.id);u.share=share;u.at=now;save_(t,u)
   }
   return {share:u.share,drive:f.getUrl()}
  }

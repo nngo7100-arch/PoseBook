@@ -1,22 +1,39 @@
 <!doctype html><html lang="vi"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer><title>PoseBook Drop • Gửi file gốc</title>
 <style>
 *{box-sizing:border-box}body{background:#f4f3ee;color:#202b26;margin:0;font:16px/1.5 system-ui;overflow-wrap:anywhere}main{max-width:580px;margin:auto;padding:24px 16px}nav,section{display:flex;align-items:center;justify-content:space-between;gap:10px}nav a:first-child{font:bold 25px Georgia;letter-spacing:-1px}a{color:#245945;text-decoration:none}article,details{background:white;border-radius:24px;padding:clamp(18px,5vw,32px);margin:22px 0;box-shadow:0 6px 24px #22332206}h1{font:36px/1.12 Georgia;margin:14px 0}p,small{color:#606b63}label{display:block;font-weight:600;margin:18px 0 8px}input,button,.cta{display:block;border-radius:13px;padding:14px;font:inherit;width:100%;margin:7px 0}input{background:#fafbf9;border:1px solid #d5dcd6;min-width:0}button,.cta{background:#194936;color:white;border:0;cursor:pointer;text-align:center;font-weight:600}button:disabled{opacity:.55}section button{width:auto;padding:10px;flex-shrink:0}summary{cursor:pointer}input[type=file]{padding:24px 10px;border:2px dashed #93ad99;background:#f1f7f2}progress{width:100%;accent-color:#23583e}#msg{white-space:pre-line;color:#733823}img{width:100%;border-radius:12px}b{color:#537762;letter-spacing:2px;font-size:12px}fieldset{border:none;padding:0;margin:0;min-width:0}[hidden]{display:none!important}hr{border:0;border-top:1px solid #deded8;margin:20px 0}
+
+body{background:#f8f8f4;color:#1c352b}main{max-width:640px;padding:0 16px 48px}nav{height:74px}nav a:first-child{color:#1c352b;font-size:29px}nav a:last-child{font-size:14px;font-weight:600}
+#tabs{display:grid;grid-template-columns:1fr 1fr;background:#e6ece4;padding:4px;border-radius:18px;gap:3px}
+#tabs a{text-align:center;font-weight:650;font-size:15px;line-height:46px;border-radius:14px}
+#tabs [aria-current]{background:white;box-shadow:0 2px 5px #1a312010}
+article{margin-top:16px;border:1px solid #e5e8df}h1{font:650 clamp(26px,6vw,34px)/1.16 system-ui;letter-spacing:-1px;margin:10px 0}
+p{font-size:15px;margin:10px 0 18px}input{min-width:0;max-width:100%;background:white}button,.cta{min-height:48px;border-radius:14px;font-weight:650}button:disabled{cursor:wait}
+#pick{position:relative;display:grid;justify-items:center;gap:6px;cursor:pointer;padding:24px 8px;border:1.5px dashed #77977d;background:#f0f6ef;border-radius:18px;color:#1b4a36;text-align:center}#pick:focus-within{outline:3px solid #c76938}
+#pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#pick svg{width:32px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+small{display:block;font-size:13px;font-weight:400}#total:empty,#secret:empty,#msg:empty,#keys:empty{display:none}
+#total,#msg,#secret,.info{border-radius:14px;background:#edf4ec;padding:14px;margin:14px 0}#msg{background:#fff1dc}#secret input{font-size:16px}.secondary,#keys button{background:#e8eee6;color:#194936}
+#keys button{width:auto;min-height:44px;padding:8px 16px}#keys p{margin-bottom:8px}#keys small{margin-top:6px}#keys{margin-top:26px}#keys h2{font-size:20px}
+#result a{display:block;padding-block:12px}#result input{color:#45634e}#result img{max-height:65vh;object-fit:contain}
+#send p.info{font-size:14px;color:#375342}label{font-size:15px}input{font-size:16px}#status{margin-top:10px}#until{appearance:none;min-height:51px}
+@media(max-width:370px){main{padding-inline:10px}article{padding:16px}#tabs a{font-size:14px}}
 </style>
-<main><nav><a href="/">posebook.</a><a href="/upload">Gửi file mới ↗</a></nav>
-<article id="send"><b>DROP / STUDIO</b><h1>Gửi file gốc</h1><p>Không cần tài khoản Google. Ảnh, video, RAW, ZIP và tài liệu được giữ nguyên.</p>
-<form id="delivery"><fieldset id="fields"><label>Mã gửi file<input required id="key" autocomplete="off" autocapitalize="none" placeholder="Dán mã studio gửi cho bạn"></label>
-<label>Tên thư mục<input required id="folderName" maxlength=100 placeholder="Ví dụ: Lễ cưới An & Minh"></label>
-<label>Chọn nhiều file<input type="file" multiple required id="files"></label><p id="total"></p>
-<small>Tối đa 500 file mỗi lần. Hạn mức được trừ khi bắt đầu gửi, kể cả khi bạn dừng giữa chừng. Hãy giữ trang mở đến khi hoàn tất.</small>
-<p>Ai có link đều có thể xem và tải file gốc sau khi gửi xong, kể cả khi mã đã hết hạn.</p>
+<main><nav><a href="/">posebook.</a><a href="/">← Thư viện</a></nav><div id="tabs"><a id="guestTab" href="/upload">Gửi file</a><a id="adminTab" href="/upload#admin">Quản lý mã</a></div>
+<article id="send"><b>POSEBOOK DROP</b><h1>Gửi file gốc</h1><p>Gửi ảnh, video hoặc tài liệu cho studio mà không cần đăng nhập Google.</p>
+<form id="delivery"><fieldset id="fields"><label>1. Mã gửi file<input required id="key" autocomplete="off" autocapitalize="none" placeholder="Dán mã studio gửi cho bạn"></label>
+<label>2. Tên thư mục<input required id="folderName" maxlength=100 placeholder="Ví dụ: Lễ cưới An & Minh"></label>
+<label id="pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg><span>3. Chọn file từ thiết bị</span><small>Giữ nguyên bản gốc · Tối đa 500 file</small><input aria-label="Chọn nhiều file" type="file" multiple required id="files"></label><p id="total"></p>
+<small>Giữ trang mở khi gửi. Hạn mức được trừ ngay lúc bắt đầu, kể cả khi dừng giữa chừng.</small>
+<p class="info">Ai có link đều xem và tải được file gốc, kể cả khi mã gửi file hết hạn.</p>
 <button>Gửi và tạo link ↗</button></fieldset></form>
 <progress hidden id="bar"></progress><div id="status" role="status"></div></article>
 <article hidden id="result"></article>
 <div id="msg" role=alert></div>
-<details id="admin"><summary>Quản lý mã · Dành cho studio</summary><p>Mã quản trị nằm trong file riêng trên Drive của chủ studio, bên trong POSEBOOK DROP. Không chia sẻ file này.</p>
-<label>Mã quản trị<input type=password id="master" autocomplete=off></label><button id="list">Xem danh sách mã</button>
-<form id="issue" hidden><label>Tên người nhận<input required id="label" maxlength=80></label><label>Hết hạn lúc<input required type=datetime-local id="until"></label><label>Hạn mức (GiB)<input required type=number step=0.01 min=0.01 max=100 value=1 id="quota"></label><button>Tạo mã</button></form>
-<div id="secret"></div><div id="keys"></div></details></main>
+<article id="admin" hidden><b>DROP / STUDIO</b><h1>Quản lý mã gửi file</h1><div id="gate"><p>Tạo mã riêng cho từng khách, đặt hạn dùng hoặc khóa mã đã gửi.</p>
+<label>Mã quản trị<input type=password id="master" autocomplete=off></label><button id="list">Mở quản lý mã</button><small>Chủ studio mở Google Drive → POSEBOOK DROP → QUẢN TRỊ DROP để lấy mã. Giữ riêng mã này.</small></div>
+<section id="barAdmin" hidden><strong>Đã mở quản lý</strong><button class="secondary" id="exit">Thoát</button></section>
+<form id="issue" hidden><label>Tên khách hoặc buổi chụp<input placeholder="Ví dụ: Kỷ yếu lớp 12A" required id="label" maxlength=80></label><label>Hết hạn lúc<input required type=datetime-local id="until"></label><label>Dung lượng tối đa (GiB)<input required type=number step=0.01 min=0.01 max=100 value=1 id="quota"></label><small>1 GiB = 1.024 MiB. Thời gian hiển thị theo thiết bị này.</small><button>Tạo mã cho khách</button></form>
+<div id="secret"></div><div id="keys"></div></article></main>
 <script>
 const $=id=>document.getElementById(id), el=(tag,text,parent)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
 const mb=n=>n<1024?n+' byte':n<1048576?(n/1024).toLocaleString('vi',{maximumFractionDigits:2})+' KiB':(n/1048576).toLocaleString('vi',{maximumFractionDigits:2})+' MiB'
@@ -27,14 +44,23 @@ async function api(op,key,params={}){
  if(a.error)throw Error(a.error)
  return a.data
 }
-async function run(fn){$('msg').textContent='';try{await fn()}catch(e){$('msg').textContent=e.message;$('msg').scrollIntoView({block:'center'})}}
+let pending=false
+async function run(fn){
+ if(pending)return
+ pending=true
+ const btn=document.activeElement, action=btn?.tagName==='BUTTON'&&btn.closest('#admin'), old=btn?.textContent
+ if(action){btn.disabled=true;btn.textContent='Đang xử lý…'}
+ $('msg').textContent=''
+ try{await fn()}catch(e){$('msg').textContent=e.message||'Có lỗi khi gửi. Vui lòng thử lại.';$('msg').scrollIntoView({block:'center'})}
+ finally{pending=false;if(action){btn.disabled=false;btn.textContent=old}}
+}
 function copy(box,title,url){
  const input=el('input','',box);input.readOnly=true;input.value=url;input.setAttribute('aria-label',title)
  const btn=el('button',title,box);btn.onclick=async()=>{input.select();try{await navigator.clipboard.writeText(url);btn.textContent='Đã sao chép'}catch{btn.textContent='Chọn Sao chép trên thiết bị'}}
 }
 function link(box,title,url){const a=el('a',title,box);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
 function result(a){
- $('send').hidden=$('admin').hidden=true
+ $('tabs').hidden=$('send').hidden=$('admin').hidden=true
  const box=$('result');box.hidden=false;box.replaceChildren()
  el('b','POSEBOOK DROP',box);el('h1',a.name||'Đã gửi thành công',box)
  if(a.share){
@@ -43,6 +69,7 @@ function result(a){
  link(box,'Xem thư viện PoseBook ↗',url);copy(box,'Sao chép link PoseBook',url);el('hr','',box);copy(box,'Sao chép link Drive',a.drive)
  }
  link(box,'Mở thư mục Drive ↗',a.drive).className='cta'
+ link(box,'Gửi file mới','/upload').target='_self';window.scrollTo(0,0)
  for(const f of a.files||[]){
  el('hr','',box)
  if(f.image){const img=el('img','',link(box,'',f.url));img.alt=f.name;img.loading='lazy';img.src='https://lh3.googleusercontent.com/d/'+f.id+'=w850'}
@@ -50,7 +77,7 @@ function result(a){
  }
 }
 const size=fs=>fs.reduce((s,f)=>s+f.size,0)
-$('files').onchange=()=>{const fs=[...$('files').files];$('total').textContent=fs.length+' file · '+mb(size(fs))}
+$('files').onchange=()=>{const fs=[...$('files').files];$('total').textContent=fs.length?fs.length+' file · '+mb(size(fs)):'';if(fs.length)el('small',fs.slice(0,3).map(f=>f.name).join(' · ')+(fs.length>3?' …':''),$('total'))}
 const encode=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)})
 $('delivery').onsubmit=e=>{e.preventDefault();run(async()=>{
  const fs=[...$('files').files],total=size(fs),key=$('key').value.trim(),bar=$('bar')
@@ -74,20 +101,49 @@ const manage=(op,params)=>api(op,$('master').value.trim(),params)
 async function list(){
  const items=await manage('list')
  if(!Array.isArray(items))throw Error('Cần mã quản trị.')
- $('issue').hidden=false;$('keys').replaceChildren()
+ $('gate').hidden=true;$('barAdmin').hidden=$('issue').hidden=false;$('keys').replaceChildren()
+ el('h2','Mã đã tạo ('+items.length+')',$('keys'))
+ if(!items.length)el('p','Chưa có mã nào. Tạo mã đầu tiên ở trên.',$('keys'))
  for(const k of items.reverse()){
- const box=$('keys');el('hr','',box);el('strong',k.label,box);el('p',mb(k.used)+' / '+mb(k.limit)+' · '+new Date(k.until).toLocaleString('vi'),box)
- const b=el('button',k.locked?'Mở khóa':'Khóa mã',box);b.onclick=()=>run(async()=>{await manage('toggle',{id:k.id,locked:!k.locked});await list()})
+ const box=$('keys');el('hr','',box);el('strong',k.label,box);el('small',k.locked?'Đã khóa':k.until<=Date.now()?'Hết hạn':k.used>=k.limit?'Đã hết dung lượng':'Đang dùng',box);el('p','Đã dùng '+mb(k.used)+' / '+mb(k.limit)+' · Hạn '+new Date(k.until).toLocaleString('vi'),box)
+ if(k.until<=Date.now())continue;const b=el('button',k.locked?'Mở khóa':'Khóa mã',box);b.onclick=()=>run(async()=>{await manage('toggle',{id:k.id,locked:!k.locked});await list()})
  }}
 $('master').oninput=()=>{$('secret').replaceChildren();$('keys').replaceChildren();$('issue').hidden=true}
 $('list').onclick=()=>run(list)
 $('issue').onsubmit=e=>{e.preventDefault();run(async()=>{
  const key=await manage('issue',{label:$('label').value.trim(),limit:Math.round(1073741824*Number($('quota').value)),until:new Date($('until').value).getTime()})
- const box=$('secret');box.replaceChildren();el('p','Mã này chỉ hiển thị một lần. Gửi kèm '+location.origin+'/upload',box);copy(box,'Sao chép mã gửi file',key);await list()
+ const box=$('secret');box.replaceChildren();el('p','Mã này chỉ hiển thị một lần. Gửi kèm '+location.origin+'/upload',box);copy(box,'Sao chép mã gửi file',key)
+ const both=el('button','Sao chép link và mã gửi khách',box);both.onclick=()=>run(async()=>{await navigator.clipboard.writeText('Gửi file tại '+location.origin+'/upload\nMã gửi file: '+key);both.textContent='Đã sao chép link và mã'})
+ box.scrollIntoView({block:'center'});await list()
 })}
-if(location.hash==='#admin')$('admin').open=true
+function switchTab(){
+ const managing=location.hash==='#admin'
+ $('send').hidden=managing;$('admin').hidden=!managing
+ $(managing?'guestTab':'adminTab').removeAttribute('aria-current')
+ $(managing?'adminTab':'guestTab').setAttribute('aria-current','page')
+ document.title=managing?'Quản lý mã · PoseBook Drop':'PoseBook Drop · Gửi file gốc'
+ $('msg').textContent=''
+ if(!managing){$('master').value='';$('master').oninput();$('gate').hidden=false;$('barAdmin').hidden=true}
+}
+switchTab()
+$('exit').onclick=()=>{ $('master').value='';location.reload() }
+$('master').onkeydown=e=>{if(e.key==='Enter')$('list').click()}
+const date=new Date(Date.now()+7*86400000);$('until').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,16)
+for(const id of ['guestTab','adminTab']) $(id).onclick=e=>{
+ e.preventDefault()
+ if(pending)return
+ const next=$(id).getAttribute('href')
+ if(location.pathname+location.hash!==next)history.pushState(null,'',next)
+ switchTab()
+}
+window.addEventListener('popstate',()=>{
+ if(location.hash.startsWith('#view=')||!$('result').hidden)return location.reload()
+ if(pending){history.replaceState(null,'',$('send').hidden?'/upload#admin':'/upload');return}
+ switchTab()
+})
+window.addEventListener('beforeunload',e=>{if($('fields').disabled){e.preventDefault();e.returnValue=''}})
 if(location.hash.startsWith('#view=')){
- $('admin').hidden=$('send').hidden=true;$('msg').textContent='Đang tải thư viện…'
+ $('tabs').hidden=$('admin').hidden=$('send').hidden=true;$('msg').textContent='Đang tải thư viện…'
  api('view','',{share:location.hash.slice(6)}).then(a=>{$('msg').textContent='';result(a)}).catch(e=>$('msg').textContent=e.message)
 }
 </script></html>

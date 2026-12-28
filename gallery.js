@@ -7,8 +7,8 @@ const $ = (s) => document.querySelector(s),
     "M3 6H6C11 6 13 18 18 18H21M18 15L21 18L18 21M3 18H6C11 18 13 6 18 6H21M18 3L21 6L18 9",
   ],
   icon = (i) => '<svg viewBox="0 0 24 24"><path d="' + icons[i] + '"/></svg>';
-$("#search").innerHTML = icon(1);
-$("#dice").innerHTML = icon(4);
+$("#search").innerHTML = icon(1)+"Tìm ảnh theo tên, concept…";
+$("#dice").innerHTML = icon(4)+"Gợi ý";
 const d = document.querySelector("dialog");
 const root = window.poseConfig.folder,
   esc = (s) =>
@@ -158,6 +158,7 @@ async function sync() {
   }
 }
 function statusText() {
+  $("#dice").disabled = !items.length;
   if ($("#status")) $("#status").textContent = msg;
 }
 let mail = "",
@@ -222,7 +223,7 @@ function badge() {
       (failed ? "Tải lại" : "Đồng bộ") +
       "</button>" +
       (failed ? '<button onclick="flush()">Thử lưu lại</button>' : "")
-    : '<span>Khách · Lưu trên máy này</span><button onclick="loginProfile()">Đăng nhập studio</button>';
+    : '<span>Đang lưu trên thiết bị này</span><button onclick="loginProfile()">Đăng nhập</button>';
 }
 function save() {
   bind();
@@ -429,7 +430,7 @@ function hero(s) {
     " dáng · Đã chụp " +
     s.done.length +
     "</p><span class=pill>Mở buổi chụp　→</span></div>" +
-    (cover ? picture(cover) : "<span class=motif>✳</span>") +
+    (cover ? picture(cover) : coverArt(v.path)) +
     "</button>"
   );
 }
@@ -501,8 +502,16 @@ function shootPanel() {
       : "")
   );
 }
+function coverArt(name) {
+ const art = /cưới|đôi/i.test(name) ? '<circle cx="40" cy="44" r="20"/><circle cx="61" cy="44" r="20"/><path d="M49 22l-8-9 4-5h10l4 5-10 9M42 13h16"/>'
+ : /kỷ yếu|tốt nghiệp/i.test(name) ? '<path d="M8 33l42-19 42 19-42 18zM24 41v16q26 17 52 0V41M89 35v22l-3 8h6l-3-8"/>'
+ : /cá nhân|chân dung/i.test(name) ? '<path d="M20 67q5-13 20-14l1-9q-14-17-4-28 12-13 24 0 5 5 3 12l5 9-5 2-1 7q-1 5-10 3l3 7 20 11M34 26q13 1 20-13M31 34q-1-26 19-26"/>'
+ : '<path d="M12 23h21l6-9h22l6 9h21v42H12z"/><circle cx="50" cy="43" r="15"/>';
+ return '<svg class="art" aria-hidden="true" viewBox="0 0 100 82">'+art+'</svg>';
+}
 function render() {
-  $("nav").innerHTML = ["Trang chủ", "Tìm ảnh", "Đã lưu", "Buổi chụp"]
+  $(".tools").hidden = page !== 0;
+  $("nav").innerHTML = ["Thư viện", "Tìm ảnh", "Đã lưu", "Buổi chụp"]
     .map(
       (n, i) =>
         '<button class="' +
@@ -515,6 +524,7 @@ function render() {
         "</button>",
     )
     .join("");
+  $("nav").children[page]?.setAttribute("aria-current","page");
   let dir = albums.find((v) => v.id === cat),
     s = current();
   let body =
@@ -522,17 +532,17 @@ function render() {
       ? (!dir
           ? s
             ? hero(s)
-            : '<button class="mini flex" onclick="createShoot()"><b>＋ Tạo buổi chụp</b><span>Chọn dáng trước khi đi chụp</span></button>'
+            : '<button class="mini flex" onclick="createShoot()"><b>＋ Tạo buổi chụp</b><span>Lên danh sách dáng →</span></button>'
           : "<button class=minor onclick=\"go(0,'" +
             (dir.parents.at(-2) || "") +
             "')\">← " +
             esc(dir.path.split(" / ").slice(0, -1).join(" / ") || "Trang chủ") +
             "</button>") +
         "<div class=row><h2>" +
-        esc(dir?.path.split(" / ").pop() || "Thư viện concept") +
+        esc(dir?.path.split(" / ").pop() || "Bộ sưu tập") +
         '</h2><button onclick="sync()">↻ Làm mới</button></div><div id=status class=msg></div><div id=foldersGrid class=grid></div>'
       : page === 1
-        ? '<h2>Tìm ảnh</h2><input type=search id=query placeholder="Tên ảnh, thể loại hoặc concept…" oninput="q=this.value;gallery()">'
+        ? '<h2>Tìm ảnh</h2><input type=search aria-label="Tìm theo tên hoặc concept" id=query placeholder="Tên ảnh, thể loại hoặc concept…" oninput="q=this.value;gallery()">'
         : page === 2
           ? '<div class=row><h2>Ảnh yêu thích</h2><button onclick="go(1)">＋ Tìm ảnh</button></div>'
           : shootPanel();
@@ -595,16 +605,16 @@ function gallery() {
           (busy
             ? "Đang tải thư viện…"
             : page === 0
-              ? "Chưa có ảnh. Thành viên studio có thể tải ảnh trong Quản lý."
+              ? "Chưa có ảnh. Thành viên studio có thể tải ảnh trong Studio."
               : page === 1
-                ? "Chưa tìm thấy ảnh phù hợp."
+                ? "Không có ảnh phù hợp. Hãy thử tên album hoặc từ khóa khác."
                 : page === 2
                   ? "Chạm trái tim trên ảnh để lưu tại đây."
                   : shown
                     ? "Chưa có ảnh khả dụng."
                     : current()
                       ? "Chạm dấu + trên ảnh để thêm vào buổi chụp."
-                      : "Tạo buổi chụp đầu tiên để chuẩn bị danh sách dáng.") +
+                      : "Chọn “Tạo mới” để lập danh sách dáng cho buổi chụp.") +
           "</div>";
     return;
   }
@@ -688,11 +698,11 @@ function view() {
     icon(4) +
     "</button></div>" +
     picture(p, true) +
-    '<div class=flex><button onclick="step(-1)">←</button>' +
+    '<div class=flex><button aria-label="Ảnh trước" onclick="step(-1)">←</button>' +
     (pos + 1) +
     " / " +
     slides.length +
-    '<button onclick="step(1)">→</button></div><div class=flex><button aria-label="Yêu thích" class="' +
+    '<button aria-label="Ảnh sau" onclick="step(1)">→</button></div><div class=flex><button aria-label="Yêu thích" class="' +
     (state.fav.includes(id) ? "on" : "") +
     '" onclick="toggle(\'fav\',slides[pos])">' +
     icon(2) +

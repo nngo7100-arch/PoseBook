@@ -1,17 +1,19 @@
 <!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Posebook • Thư viện tạo dáng</title>
 
-<link rel="stylesheet" href="/style.css"><body><header><button class=brand onclick="go(0)">posebook<i>.</i></button><div class=flex><button class="pill dark manage" id="manage">Quản lý</button><button class=round aria-label="Tìm kiếm" onclick="go(1);document.getElementById('query').focus()" id=search></button><button class=round aria-label="Ngẫu nhiên" onclick="randomPose()" id=dice></button></div></header>
-<main></main><nav></nav><dialog></dialog>
+<link rel="stylesheet" href="/style.css"><body><header class="top"><button class=brand onclick="go(0)">posebook<i>.</i></button>
+<div class=flex><a class=drop href="/upload" aria-label="Drop · Gửi file và quản lý mã"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>Drop</a><button class="pill manage" id="manage">Studio</button></div></header>
+<div class=tools><button aria-label="Tìm ảnh" onclick="go(1);document.getElementById('query').focus()" id=search></button><button aria-label="Gợi ý dáng ngẫu nhiên" onclick="randomPose()" id=dice></button></div>
+<main></main><nav aria-label="Điều hướng chính"></nav><dialog></dialog>
 
 <dialog id="studio" aria-label="Quản lý studio">
 <header><h2>Posebook Studio</h2><button id="backStudio">✕ Đóng</button></header>
-<section id="sign" class="entry"><h2>Quản lý thư viện</h2><p>Đăng nhập bằng tài khoản Google của chủ studio hoặc thành viên được cấp quyền chỉnh sửa.</p><button id="loginStudio" class="dark">Đăng nhập Google</button><button id="reconnect" hidden>Kết nối lại</button><p class=muted>Thư viện công khai vẫn xem được khi chưa đăng nhập. Chỉ đăng ảnh bạn có quyền chia sẻ.</p></section>
+<a class="dropAdmin" href="/upload#admin">PoseBook Drop <strong>Quản lý mã gửi file →</strong></a><section id="sign" class="entry"><h2>Quản lý ảnh mẫu</h2><p>Đăng nhập bằng tài khoản Google của chủ studio hoặc thành viên được cấp quyền chỉnh sửa.</p><button id="loginStudio" class="dark">Đăng nhập Google</button><button id="reconnect" hidden>Kết nối lại</button><p class=muted>Thư viện công khai vẫn xem được khi chưa đăng nhập. Chỉ đăng ảnh bạn có quyền chia sẻ.</p></section>
 <p id="feedback" class="notice" role="status"></p>
 <fieldset id="toolsStudio" hidden>
 <div class="strip"><strong id="account"></strong><button id="logoutStudio">Ngắt kết nối</button></div>
-<button id="mySets" class="dark">Buổi chụp của tôi →</button><p>Đóng bảng này để dùng thư viện với tài khoản đã kết nối.</p><label>Thư mục đích<select id="folder"></select></label>
-<div class="strip"><button id="make">＋ Thư mục con</button><button id="retitle">Đổi tên</button><button id="reloadAlbum">Làm mới</button></div>
-<section class="box"><b>Thêm ảnh</b><p>Ảnh sẽ được đăng công khai lên Drive. Chỉ bản JPEG đã nén, cạnh dài tối đa 1600 px, được gửi đi.</p><input id="files" aria-label="Chọn ảnh" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" multiple><div id="previews"></div><p id="queue"></p><progress id="progress" hidden></progress><button id="send" class="dark" disabled>Tải ảnh lên</button></section>
+<button id="mySets" class="dark">Buổi chụp của tôi →</button><p>Ảnh mẫu đăng tại đây sẽ hiện trong thư viện công khai. Dùng Drop để nhận file gốc của khách.</p><label>Album ảnh mẫu<select id="folder"></select></label>
+<div class="strip"><button id="make">＋ Tạo thư mục</button><button id="retitle">Đổi tên</button><button id="reloadAlbum">Làm mới</button></div>
+<section class="box"><b>Đăng ảnh mẫu công khai</b><p>Ảnh được nén thành JPEG, cạnh dài tối đa 1.600 px.</p><input id="files" aria-label="Chọn ảnh" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" multiple><div id="previews"></div><p id="queue"></p><progress id="progress" hidden></progress><button id="send" class="dark" disabled>Tải ảnh lên</button></section>
 <details id="members" hidden><summary>Thành viên studio</summary><p>Thành viên có quyền chỉnh sửa toàn bộ thư mục Posebook trên Google Drive.</p><div id="people"></div><input type="email" id="invite" placeholder="Email Google của photographer"><button id="grant">Cấp quyền chỉnh sửa</button></details>
 <div class="row"><h2 id="total"></h2><button id="selectAll">Chọn tất cả</button></div>
 <div id="batch" hidden><label>Chuyển ảnh đã chọn đến<select id="dest"></select></label><div class="strip"><button id="move">Chuyển ảnh</button><button class="danger" id="trash">Gỡ ảnh</button></div></div>

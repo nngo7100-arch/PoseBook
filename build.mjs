@@ -25,6 +25,8 @@ if (!process.argv.includes("--check")) {
   mkdirSync("dist", { recursive: true });
   for (const file of files) writeFileSync("dist/" + file, read(file));
   if (pages) {
+    writeFileSync("dist/upload.html",read("upload.html"));
+    writeFileSync("dist/index.html",html.replace('<details id="members"', '<a href="/upload#admin">PoseBook Drop · Quản lý mã gửi file ↗</a><details id="members"'));
     writeFileSync("dist/_worker.js", read("pages-worker.mjs"));
     writeFileSync("dist/_headers", "/*\n" + JSON.parse(read("vercel.json")).headers[0].headers
       .map(({key,value}) => "  " + key + ": " + value).join("\n") + "\n");

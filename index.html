@@ -1,13 +1,13 @@
 <!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Posebook • Thư viện tạo dáng</title>
 
 <link rel="stylesheet" href="/style.css"><body><header class="top"><button class=brand onclick="go(0)">posebook<i>.</i></button>
-<div class=flex><a class=drop href="/upload" aria-label="Drop · Gửi file và quản lý mã"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>Drop</a><button class="pill manage" id="manage">Studio</button></div></header>
-<div class=tools><button aria-label="Tìm ảnh" onclick="go(1);document.getElementById('query').focus()" id=search></button><button aria-label="Gợi ý dáng ngẫu nhiên" onclick="randomPose()" id=dice></button></div>
-<main></main><nav aria-label="Điều hướng chính"></nav><dialog></dialog>
+<div class=flex><a class=drop href="/upload" aria-label="Drop · Gửi file"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>Drop</a><button id="manage" hidden>Studio</button></div></header>
+
+<main></main><nav aria-label="Điều hướng chính"></nav><dialog id="viewer"></dialog><dialog id="actions"></dialog><div id="toast" role="status" hidden></div>
 
 <dialog id="studio" aria-label="Quản lý studio">
 <header><h2>Posebook Studio</h2><button id="backStudio">✕ Đóng</button></header>
-<a class="dropAdmin" href="/upload#admin">PoseBook Drop <strong>Quản lý mã gửi file →</strong></a><section id="sign" class="entry"><h2>Quản lý ảnh mẫu</h2><p>Đăng nhập bằng tài khoản Google của chủ studio hoặc thành viên được cấp quyền chỉnh sửa.</p><button id="loginStudio" class="dark">Đăng nhập Google</button><button id="reconnect" hidden>Kết nối lại</button><p class=muted>Thư viện công khai vẫn xem được khi chưa đăng nhập. Chỉ đăng ảnh bạn có quyền chia sẻ.</p></section>
+<section id="sign" class="entry"><h2>Kết nối Google</h2><p>Đăng nhập bằng tài khoản Google của chủ studio hoặc thành viên được cấp quyền chỉnh sửa.</p><button id="loginStudio" class="dark">Tiếp tục với Google</button><button id="reconnect" hidden>Kết nối lại</button><p class=muted>Thư viện công khai vẫn xem được khi chưa đăng nhập. Chỉ đăng ảnh bạn có quyền chia sẻ.</p></section>
 <p id="feedback" class="notice" role="status"></p>
 <fieldset id="toolsStudio" hidden>
 <div class="strip"><strong id="account"></strong><button id="logoutStudio">Ngắt kết nối</button></div>

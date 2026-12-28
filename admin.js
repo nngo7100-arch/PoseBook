@@ -48,6 +48,7 @@
     preview();
     note.textContent = "";
   }
+  window.connectGoogle=()=>{if(!port&&!nonce)connect()}
   function connect() {
     if (!endpoint) {
       note.textContent = "Chưa cấu hình Google Apps Script cho tên miền này.";
@@ -57,6 +58,7 @@
     closeConnection();
     el("loginStudio").disabled = true;
     note.textContent = "Đang kiểm tra quyền Google Drive…";
+    if(el('loginInfo'))el('loginInfo').textContent=note.textContent
     nonce = crypto.randomUUID().replaceAll("-", "");
     frame = document.createElement("iframe");
     frame.hidden = true;
@@ -122,6 +124,7 @@
     };
     run(async () => {
       await attachProfile(call);
+      try{localStorage.pbReconnect='1'}catch{}
       await load(root);
       el("sign").hidden = true;
       panel.hidden = false;
@@ -238,6 +241,8 @@
     el("retitle").hidden = current === root;
     el("account").textContent = data.mail;
     el("members").hidden = !data.owner;
+    studioOwner=!!data.owner
+    if(page===4)render()
     el("people").replaceChildren();
     for (let email of data.team)
       button(el("people"), "Thu hồi · " + email, () => {
@@ -420,7 +425,7 @@
   el("manage").onclick = () => {
     modal.showModal();
     modal.scrollTop = 0;
-    if (!port || !mail) connect();
+    if (!port || !mail) {if(!nonce)connect()}
     else run(() => load());
   };
   el("backStudio").onclick = () => modal.close();
@@ -429,6 +434,7 @@
   };
   modal.onclose = () => {
     if (!port) closeConnection();
+    if(mail&&page===4)render();
     if (changed) {
       last = 0;
       if (!busy) sync();
@@ -437,6 +443,7 @@
   };
   el("logoutStudio").onclick = () => {
     if (disconnectProfile()) {
+      try{localStorage.removeItem('pbReconnect')}catch{}
       reset();
       modal.close();
     }

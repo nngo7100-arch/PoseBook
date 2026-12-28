@@ -17,15 +17,27 @@ small{display:block;font-size:13px;font-weight:400}#total:empty,#secret:empty,#m
 #result a{display:block;padding-block:12px}#result input{color:#45634e}#result img{max-height:65vh;object-fit:contain}
 #send p.info{font-size:14px;color:#375342}label{font-size:15px}input{font-size:16px}#status{margin-top:10px}#until{appearance:none;min-height:51px}
 @media(max-width:370px){main{padding-inline:10px}article{padding:16px}#tabs a{font-size:14px}}
+
+[hidden]{display:none!important}
+body{background:#faf9f4;color:#203c32}nav a:first-child{font:bold 30px Georgia;letter-spacing:-1.9px;color:#203c32}
+h1{font:normal 34px/1.15 Georgia;letter-spacing:-1px;margin:10px 0 12px}
+#send{padding:0;border:0;background:none;box-shadow:none}#enter,#delivery{background:#fff;border:1px solid #e3e6dd;padding:18px;border-radius:21px}
+button,.cta{background:#204d3d;min-height:50px;border-radius:15px}
+#pick{margin-top:4px}.ghost{color:#265440;background:#e9eee5}
+#openStudio{display:block;background:white;border:1px solid #e3e6dd;margin:18px 0;border-radius:18px;padding:16px;color:#203c32;font-weight:650}
+#openStudio small{margin-top:5px}.row{display:flex;align-items:center;gap:10px}
+#title{overflow-wrap:anywhere}#issue button{margin-top:18px}
 </style>
-<main><nav><a href="/">posebook.</a><a href="/">← Thư viện</a></nav><div id="tabs"><a id="guestTab" href="/upload">Gửi file</a><a id="adminTab" href="/upload#admin">Quản lý mã</a></div>
-<article id="send"><b>POSEBOOK DROP</b><h1>Gửi file gốc</h1><p>Gửi ảnh, video hoặc tài liệu cho studio mà không cần đăng nhập Google.</p>
-<form id="delivery"><fieldset id="fields"><label>1. Mã gửi file<input required id="key" autocomplete="off" autocapitalize="none" placeholder="Dán mã studio gửi cho bạn"></label>
-<label>2. Tên thư mục<input required id="folderName" maxlength=100 placeholder="Ví dụ: Lễ cưới An & Minh"></label>
-<label id="pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg><span>3. Chọn file từ thiết bị</span><small>Giữ nguyên bản gốc · Tối đa 500 file</small><input aria-label="Chọn nhiều file" type="file" multiple required id="files"></label><p id="total"></p>
+<main><nav><a href="/">posebook.</a><a href="/">← Khám phá</a></nav><div id="tabs" hidden></div>
+<article id="send"><b>POSEBOOK DROP</b><h1 id="title">Gửi file cho studio</h1><p id="intro">Không cần đăng nhập. Nếu có link mời, bạn chỉ cần mở link đó.</p>
+<form id="enter"><label>Mã studio gửi bạn<input id="key" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Dán mã gửi file"></label><button>Tiếp tục →</button></form>
+<a id="openStudio" href="/#studio">Tôi muốn nhận file →<small>Vào Studio để tạo link gửi khách</small></a>
+<form id="delivery" hidden><fieldset id="fields">
+<label>Tên thư mục<input required id="folderName" maxlength="100"></label>
+<label id="pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg><span>Chọn file từ thiết bị</span><small>Giữ nguyên bản gốc · Tối đa 500 file</small><input aria-label="Chọn nhiều file" type="file" multiple required id="files"></label><p id="total"></p>
 <small>Giữ trang mở khi gửi. Hạn mức được trừ ngay lúc bắt đầu, kể cả khi dừng giữa chừng.</small>
 <p class="info">Ai có link đều xem và tải được file gốc, kể cả khi mã gửi file hết hạn.</p>
-<button>Gửi và tạo link ↗</button></fieldset></form>
+<button>Gửi và tạo link ↗</button></fieldset><button class="ghost" type="button" id="again">Dùng mã khác</button></form>
 <progress hidden id="bar"></progress><div id="status" role="status"></div></article>
 <article hidden id="result"></article>
 <div id="msg" role=alert></div>
@@ -48,7 +60,7 @@ let pending=false
 async function run(fn){
  if(pending)return
  pending=true
- const btn=document.activeElement, action=btn?.tagName==='BUTTON'&&btn.closest('#admin'), old=btn?.textContent
+ const btn=document.activeElement, action=btn?.tagName==='BUTTON'&&!!btn.closest('#admin,#enter'), old=btn?.textContent
  if(action){btn.disabled=true;btn.textContent='Đang xử lý…'}
  $('msg').textContent=''
  try{await fn()}catch(e){$('msg').textContent=e.message||'Có lỗi khi gửi. Vui lòng thử lại.';$('msg').scrollIntoView({block:'center'})}
@@ -64,6 +76,7 @@ function result(a){
  const box=$('result');box.hidden=false;box.replaceChildren()
  el('b','POSEBOOK DROP',box);el('h1',a.name||'Đã gửi thành công',box)
  if(a.share){
+ history.replaceState(null,'','/upload#view='+a.share)
  const url=location.origin+'/upload#view='+a.share
  el('p','Lưu link trước khi đóng trang. Chỉ gửi cho người bạn tin tưởng.',box)
  link(box,'Xem thư viện PoseBook ↗',url);copy(box,'Sao chép link PoseBook',url);el('hr','',box);copy(box,'Sao chép link Drive',a.drive)
@@ -106,41 +119,47 @@ async function list(){
  if(!items.length)el('p','Chưa có mã nào. Tạo mã đầu tiên ở trên.',$('keys'))
  for(const k of items.reverse()){
  const box=$('keys');el('hr','',box);el('strong',k.label,box);el('small',k.locked?'Đã khóa':k.until<=Date.now()?'Hết hạn':k.used>=k.limit?'Đã hết dung lượng':'Đang dùng',box);el('p','Đã dùng '+mb(k.used)+' / '+mb(k.limit)+' · Hạn '+new Date(k.until).toLocaleString('vi'),box)
+ if(k.code)copy(box,'Sao chép link mời',location.origin+'/upload#send='+k.code)
+ for(const r of k.received||[])link(box,'Xem thư mục · '+r.name,'/upload#view='+r.share).className='cta'
  if(k.until<=Date.now())continue;const b=el('button',k.locked?'Mở khóa':'Khóa mã',box);b.onclick=()=>run(async()=>{await manage('toggle',{id:k.id,locked:!k.locked});await list()})
  }}
 $('master').oninput=()=>{$('secret').replaceChildren();$('keys').replaceChildren();$('issue').hidden=true}
 $('list').onclick=()=>run(list)
 $('issue').onsubmit=e=>{e.preventDefault();run(async()=>{
  const key=await manage('issue',{label:$('label').value.trim(),limit:Math.round(1073741824*Number($('quota').value)),until:new Date($('until').value).getTime()})
- const box=$('secret');box.replaceChildren();el('p','Mã này chỉ hiển thị một lần. Gửi kèm '+location.origin+'/upload',box);copy(box,'Sao chép mã gửi file',key)
- const both=el('button','Sao chép link và mã gửi khách',box);both.onclick=()=>run(async()=>{await navigator.clipboard.writeText('Gửi file tại '+location.origin+'/upload\nMã gửi file: '+key);both.textContent='Đã sao chép link và mã'})
+ const box=$('secret');box.replaceChildren();el('p','Gửi mã kèm địa chỉ '+location.origin+'/upload',box);copy(box,'Sao chép mã gửi file',key)
+ copy(box,'Sao chép link mở thẳng trang gửi',location.origin+'/upload#send='+key);const both=el('button','Sao chép link và mã gửi khách',box);both.onclick=()=>run(async()=>{await navigator.clipboard.writeText('Gửi file tại '+location.origin+'/upload\nMã gửi file: '+key);both.textContent='Đã sao chép link và mã'})
  box.scrollIntoView({block:'center'});await list()
 })}
-function switchTab(){
- const managing=location.hash==='#admin'
- $('send').hidden=managing;$('admin').hidden=!managing
- $(managing?'guestTab':'adminTab').removeAttribute('aria-current')
- $(managing?'adminTab':'guestTab').setAttribute('aria-current','page')
- document.title=managing?'Quản lý mã · PoseBook Drop':'PoseBook Drop · Gửi file gốc'
- $('msg').textContent=''
- if(!managing){$('master').value='';$('master').oninput();$('gate').hidden=false;$('barAdmin').hidden=true}
-}
-switchTab()
-$('exit').onclick=()=>{ $('master').value='';location.reload() }
+
+const managing=location.hash==='#admin'
+$('admin').hidden=!managing;$('send').hidden=managing
+if(managing)document.title='Quản lý mã · PoseBook Drop'
+$('exit').onclick=()=>{ $('master').value='';location.assign('/#studio') }
 $('master').onkeydown=e=>{if(e.key==='Enter')$('list').click()}
 const date=new Date(Date.now()+7*86400000);$('until').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,16)
-for(const id of ['guestTab','adminTab']) $(id).onclick=e=>{
- e.preventDefault()
- if(pending)return
- const next=$(id).getAttribute('href')
- if(location.pathname+location.hash!==next)history.pushState(null,'',next)
- switchTab()
+async function accept(){
+ const k=$('key').value.trim()
+ if(!/^[0-9a-f]{32}$/.test(k))throw Error('Kiểm tra lại mã gửi file hoặc mở link mời từ studio.')
+ $('status').textContent='Đang kiểm tra mã…'
+ try{
+ const info=await api('info',k)
+ if(!info.left)throw Error('Mã đã hết dung lượng. Hãy liên hệ studio.')
+ $('enter').hidden=$('openStudio').hidden=true
+ $('title').textContent=info.label
+ $('intro').textContent='Còn '+mb(info.left)+' · Hạn '+new Date(info.until).toLocaleString('vi')
+ $('folderName').value=info.label
+ $('delivery').hidden=false
+ }finally{$('status').textContent=''}
 }
-window.addEventListener('popstate',()=>{
- if(location.hash.startsWith('#view=')||!$('result').hidden)return location.reload()
- if(pending){history.replaceState(null,'',$('send').hidden?'/upload#admin':'/upload');return}
- switchTab()
-})
+$('enter').onsubmit=e=>{e.preventDefault();run(accept)}
+$('again').onclick=()=>{if(!pending){history.replaceState(null,'','/upload');location.reload()}}
+if(location.hash.startsWith('#send=')){
+ $('key').value=location.hash.slice(6)
+ $('enter').hidden=$('openStudio').hidden=true
+ run(async()=>{try{await accept()}catch(e){$('enter').hidden=$('openStudio').hidden=false;$('key').value='';throw e}})
+}
+window.addEventListener('hashchange',()=>location.reload())
 window.addEventListener('beforeunload',e=>{if($('fields').disabled){e.preventDefault();e.returnValue=''}})
 if(location.hash.startsWith('#view=')){
  $('tabs').hidden=$('admin').hidden=$('send').hidden=true;$('msg').textContent='Đang tải thư viện…'

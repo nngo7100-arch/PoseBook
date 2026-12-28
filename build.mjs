@@ -9,8 +9,9 @@ if (pages) cfg.origin = "https://posebook-studio.pages.dev";
 const files = ["index.html", "gallery.js", "admin.js", "style.css"];
 const html = read("index.html");
 for (const f of files.slice(1)) assert(html.includes("/" + f), f);
-for (const f of ["gallery.js", "admin.js", "Code.gs"])
+for (const f of ["gallery.js", "admin.js", "Code.gs", "Drop.gs"])
   new Script(read(f), { filename: f });
+new Script(read("upload.html").split("<script>")[1].split("</script>")[0],{filename:"upload.html"});
 assert.match(cfg.folder, /^[\w-]{10,}$/);
 assert.match(
   cfg.webApp,
@@ -45,8 +46,8 @@ if (process.argv.includes("--serve")) {
   const types = { html: "text/html", css: "text/css", js: "text/javascript" };
   createServer((req, res) => {
     const path = req.url.split("?")[0],
-      file = path === "/" ? "index.html" : path.slice(1);
-    if (![...files, "config.js"].includes(file)) {
+      file = path === "/upload" ? "upload.html" : path === "/" ? "index.html" : path.slice(1);
+    if (![...files, "config.js", ...(pages ? ["upload.html"] : [])].includes(file)) {
       res.writeHead(404);
       res.end();
       return;

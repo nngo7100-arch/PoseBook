@@ -7,8 +7,6 @@ const $ = (s) => document.querySelector(s),
     "M3 6H6C11 6 13 18 18 18H21M18 15L21 18L18 21M3 18H6C11 18 13 6 18 6H21M18 3L21 6L18 9",
   ],
   icon = (i) => '<svg viewBox="0 0 24 24"><path d="' + icons[i] + '"/></svg>';
-$("#search").innerHTML = icon(1)+"Tìm ảnh theo tên, concept…";
-$("#dice").innerHTML = icon(4)+"Gợi ý";
 const d = document.querySelector("dialog");
 const root = window.poseConfig.folder,
   esc = (s) =>
@@ -158,8 +156,8 @@ async function sync() {
   }
 }
 function statusText() {
-  $("#dice").disabled = !items.length;
-  if ($("#status")) $("#status").textContent = msg;
+
+  if ($("#status")) $("#status").textContent = busy||msg.startsWith("Có thư")?msg:"";
 }
 let mail = "",
   rpc = null,
@@ -304,6 +302,7 @@ function disconnectProfile() {
   }
   rpc = null;
   stamp++;
+  clearStudio();selectedLink=null;
   profile = guestData();
   mail = "";
   shared = [];
@@ -331,7 +330,13 @@ function importGuest() {
   render();
 }
 function go(n, c = "") {
+  if(n===1)n=0
+  sessionDetail=false
   page = n;
+  if(n===4&&window.connectGoogle&&!mail)window.connectGoogle()
+  if(n===4)dropMail=''
+  const hash=['home','home','saved','sessions','studio'][n]
+  if(location.hash!=='#'+hash&&!(hash==='home'&&!location.hash))history.pushState(null,'','#'+hash)
   cat = c;
   q = "";
   sharedIndex = -1;
@@ -354,6 +359,7 @@ async function createShoot(copy) {
   profile.active = id;
   sharedIndex = -1;
   save();
+  if(page===3)sessionDetail=true;
   if (!d.open) render();
   return true;
 }
@@ -361,7 +367,7 @@ function chooseShoot(i) {
   profile.active = profile.shoots[i].id;
   sharedIndex = -1;
   save();
-  go(3);
+  sessionDetail=true;render();scrollTo(0,0);
 }
 async function renameShoot() {
   let s = current(),
@@ -418,21 +424,7 @@ async function toggle(k, p) {
     current().done = state.done.filter((i) => state.set.includes(i));
   save();
   if (d.open) view();
-  else render();
-}
-function hero(s) {
-  let cover = s.set.map(get).find(Boolean);
-  return (
-    '<button class=hero onclick="go(3)"><div class=side><small>BUỔI CHỤP HIỆN TẠI</small><div class=title>' +
-    esc(s.name) +
-    "</div><p>" +
-    s.set.length +
-    " dáng · Đã chụp " +
-    s.done.length +
-    "</p><span class=pill>Mở buổi chụp　→</span></div>" +
-    (cover ? picture(cover) : coverArt(s.name)) +
-    "</button>"
-  );
+  else if(page===0||page===2)gallery();else render();
 }
 function shootPanel() {
   let s = current(),
@@ -489,192 +481,166 @@ function shootPanel() {
           s.done.length +
           " / " +
           s.set.length +
-          ' dáng</p><div class=controls><button onclick="go(0)">＋ Thêm ảnh</button><button onclick="renameShoot()">Đổi tên</button>' +
+          ' dáng</p><div class=controls><button onclick="go(0)">＋ Chọn dáng</button><button onclick="renameShoot()">Đổi tên</button>' +
           (mail ? '<button onclick="shareShoot()">Chia sẻ</button>' : "") +
-          '<button onclick="removeShoot()">Xóa bộ</button></div>' +
+          '<button onclick="removeShoot()">Xóa buổi chụp</button></div>' +
           (s.to.length
             ? "<p>Người xem đã chọn · " + s.to.map(esc).join(", ") + "</p>"
             : "") +
           "</div>"
         : "") +
     ((other || s)?.set.some(get)
-      ? '<button class="mini flex" onclick="openAt(0)">▶ Xem các dáng <span>→</span></button>'
+      ? '<button class="mini flex" onclick="openAt(0)">Bắt đầu chụp <span>→</span></button>'
       : "")
   );
 }
-function coverArt(name) {
- const art = /cưới|đôi/i.test(name) ? '<circle cx="40" cy="44" r="20"/><circle cx="61" cy="44" r="20"/><path d="M49 22l-8-9 4-5h10l4 5-10 9M42 13h16"/>'
- : /kỷ yếu|tốt nghiệp/i.test(name) ? '<path d="M8 33l42-19 42 19-42 18zM24 41v16q26 17 52 0V41M89 35v22l-3 8h6l-3-8"/>'
- : /cá nhân|chân dung/i.test(name) ? '<path d="M20 67q5-13 20-14l1-9q-14-17-4-28 12-13 24 0 5 5 3 12l5 9-5 2-1 7q-1 5-10 3l3 7 20 11M34 26q13 1 20-13M31 34q-1-26 19-26"/>'
- : '<path d="M12 23h21l6-9h22l6 9h21v42H12z"/><circle cx="50" cy="43" r="15"/>';
- return '<svg class="art" aria-hidden="true" viewBox="0 0 100 82">'+art+'</svg>';
+let sessionDetail=false,studioOwner=false,dropRows=[],dropMail='',dropError='',ticketsBusy=false,connectedBefore=false
+const actions=$('#actions'),homeURL='https://posebook-studio.pages.dev',dropURL=homeURL+'/upload'
+const glyph={...icons,4:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-2a8 6 0 0 1 16 0v2'}
+function uiButton(text,click,c='plain'){return '<button class="'+c+'" onclick="'+click+'">'+text+'</button>'}
+function notify(text){
+ const t=$('#toast')
+ ;(d.open?d:document.body).appendChild(t)
+ t.textContent=text;t.hidden=false
+ clearTimeout(notify.timer);notify.timer=setTimeout(()=>t.hidden=true,2600)
 }
-function render() {
-  $(".tools").hidden = page !== 0;
-  $("nav").innerHTML = ["Thư viện", "Tìm ảnh", "Đã lưu", "Buổi chụp"]
-    .map(
-      (n, i) =>
-        '<button class="' +
-        (page === i ? "active" : "") +
-        '" onclick="go(' +
-        i +
-        ')">' +
-        icon(i) +
-        n +
-        "</button>",
-    )
-    .join("");
-  $("nav").children[page]?.setAttribute("aria-current","page");
-  let dir = albums.find((v) => v.id === cat),
-    s = current();
-  let body =
-    page === 0
-      ? (!dir
-          ? s
-            ? hero(s)
-            : '<button class="mini flex" onclick="createShoot()"><b>＋ Tạo buổi chụp</b><span>Lên danh sách dáng →</span></button>'
-          : "<button class=minor onclick=\"go(0,'" +
-            (dir.parents.at(-2) || "") +
-            "')\">← " +
-            esc(dir.path.split(" / ").slice(0, -1).join(" / ") || "Trang chủ") +
-            "</button>") +
-        "<div class=row><h2>" +
-        esc(dir?.path.split(" / ").pop() || "Bộ sưu tập") +
-        '</h2><button onclick="sync()">↻ Làm mới</button></div><div id=status class=msg></div><div id=foldersGrid class=grid></div>'
-      : page === 1
-        ? '<h2>Tìm ảnh</h2><input type=search aria-label="Tìm theo tên hoặc concept" id=query placeholder="Tên ảnh, thể loại hoặc concept…" oninput="q=this.value;gallery()">'
-        : page === 2
-          ? '<div class=row><h2>Ảnh yêu thích</h2><button onclick="go(1)">＋ Tìm ảnh</button></div>'
-          : shootPanel();
-  $("main").innerHTML =
-    "<div id=identity></div>" + body + "<div id=gallery></div>";
-  badge();
-  statusText();
-  if (page === 1) $("#query").value = q;
-  if (page === 0) {
-    let sub = albums.filter((v) => (v.parents.at(-2) || "") === cat);
-    $("#foldersGrid").innerHTML = sub
-      .map((v, i) => {
-        let photos = items.filter((p) => p.parents.includes(v.id)),
-          cover =
-            photos.find(
-              (p) =>
-                p.parents.at(-1) === v.id && p.name.toLowerCase() === "cover",
-            ) || photos[0],
-          count = albums.filter((z) => z.parents.at(-2) === v.id).length;
-        return (
-          '<button class="tile tone' +
-          (i % 4) +
-          '" onclick="go(0,\'' +
-          v.id +
-          "')\">" +
-          (cover ? picture(cover) : coverArt(v.path)) +
-          "<div class=label>" +
-          esc(v.path.split(" / ").pop()) +
-          "<span>" +
-          (count ? count + " concept · " : "") +
-          photos.length +
-          " ảnh</span></div></button>"
-        );
-      })
-      .join("");
-  }
-  gallery();
+function sheet(heading,body){
+ actions.innerHTML='<div class="between"><h2>'+esc(heading)+'</h2>'+uiButton('Đóng','actions.close()')+'</div>'+body
+ if(!actions.open)actions.showModal()
+ actions.scrollTop=0
 }
-function gallery() {
-  let shown = shared[sharedIndex];
-  list =
-    page === 0
-      ? items.filter((p) => (p.parents.at(-1) || "") === cat)
-      : page === 1
-        ? items.filter((p) =>
-            norm(p.path + " " + p.name).includes(norm(q.trim())),
-          )
-        : page === 2
-          ? chosen("fav")
-          : shown
-            ? shown.set.map(get).filter(Boolean)
-            : chosen("set");
-  let g = $("#gallery");
-  g.className = list.length ? "grid" : "";
-  if (!list.length) {
-    g.innerHTML =
-      page === 0 && $("#foldersGrid").children.length
-        ? ""
-        : "<div class=empty>" +
-          (busy
-            ? "Đang tải thư viện…"
-            : page === 0
-              ? "Chưa có ảnh. Thành viên studio có thể tải ảnh trong Studio."
-              : page === 1
-                ? "Không có ảnh phù hợp. Hãy thử tên album hoặc từ khóa khác."
-                : page === 2
-                  ? "Chạm trái tim trên ảnh để lưu tại đây."
-                  : shown
-                    ? "Chưa có ảnh khả dụng."
-                    : current()
-                      ? "Chạm dấu + trên ảnh để thêm vào buổi chụp."
-                      : "Chọn “Tạo mới” để lập danh sách dáng cho buổi chụp.") +
-          "</div>";
-    return;
-  }
+function selectForShoot(){
+ const id=slides[pos].id
+ sheet('Thêm vào buổi chụp',profile.shoots.map((s,i)=>uiButton(esc(s.name)+(s.set.includes(id)?' ✓':' ＋'),'putPose('+i+')','item')).join('')+uiButton('＋ Tạo buổi chụp mới','newForPose()','dark all'))
+}
+function putPose(i){
+ const s=profile.shoots[i];if(!s)return
+ profile.active=s.id;sharedIndex=-1
+ if(!s.set.includes(slides[pos].id))s.set.push(slides[pos].id)
+ save();actions.close();view();notify('Đã thêm vào '+s.name)
+}
+async function newForPose(){actions.close();if(await createShoot())putPose(0)}
+function shootList(){
+ const row=(s,i,sharedRow)=>{
+  let p=s.set.map(get).find(Boolean)
+  return uiButton((p?picture(p):'<span class="symbol">'+icon(3)+'</span>')+'<span class="grow"><strong>'+esc(s.name)+'</strong><small>'+(sharedRow?'Chia sẻ bởi '+esc(s.author):'Đã chụp '+s.done.length+' / '+s.set.length+' dáng')+'</small></span>›',sharedRow?'sharedIndex='+i+';sessionDetail=true;render()':'chooseShoot('+i+')','item')
+ }
+ return '<div class="between"><h1>Buổi chụp</h1>'+uiButton('＋ Tạo mới','createShoot()','pill dark')+'</div><p>Tập hợp các dáng cần chụp và đánh dấu khi đã chụp xong.</p>'+profile.shoots.map((s,i)=>row(s,i,false)).join('')+(shared.length?'<h2>Được chia sẻ</h2>'+shared.map((s,i)=>row(s,i,true)).join(''):'')+(mail?uiButton('Nhập dữ liệu từ máy này','importGuest()','minor'):'')
+}
+function studioPage(){
+ let content='<div class="between"><h1>Studio</h1>'+(mail?uiButton('Đăng xuất',"document.getElementById('logoutStudio').click()",'minor'):'')+'</div>'
+ if(!mail)return content+'<div class="boxS"><h2>Quản lý studio của bạn</h2><p>Đăng nhập để đồng bộ dáng đã lưu, buổi chụp và quản lý thư viện.</p>'+uiButton('Tiếp tục với Google','loginProfile()','dark all')+'<small id="loginInfo">Dùng tài khoản studio hoặc thành viên được mời.</small></div><a class="item" href="/upload">Gửi file bằng mã →</a><a class="minor" href="/upload#admin">Dùng mã quản trị Drop</a>'
+ return content+'<div id="identity"></div>'+(studioOwner?'<div class="accent"><b>POSEBOOK DROP</b><h2>Nhận file từ khách</h2><p>Khách mở link và gửi file gốc mà không cần đăng nhập.</p>'+uiButton('＋ Tạo link nhận file','newInvite()','all white')+'</div><div class="between"><h2>Link và file đã nhận</h2>'+uiButton('Làm mới','loadLinks()','minor')+'</div><div id="receipts"></div>':'')+'<h2>Ảnh tạo dáng</h2>'+uiButton('Quản lý ảnh mẫu và album →','loginProfile()','item')+'<a class="minor" href="/upload#admin">Dùng mã quản trị Drop</a>'
+}
+function displayLinks(){
+ const box=$('#receipts');if(!box)return
+ box.innerHTML=(ticketsBusy?'<p>Đang lấy danh sách…</p>':'')+(dropError?'<p role="alert">'+esc(dropError)+'</p>':'')+(dropRows.length?dropRows.map((k,i)=>uiButton('<span class="symbol">'+icon(3)+'</span><span class="grow"><strong>'+esc(k.label)+'</strong><small>'+keyStatus(k)+' · '+(k.received||[]).length+' thư mục đã nhận</small></span>›','linkInfo('+i+')','item')).join(''):!ticketsBusy&&!dropError?'<p>Chưa có link. Tạo link đầu tiên cho khách ở trên.</p>':'')
+}
+function keyStatus(k){return k.locked?'Đã khóa':k.until<=Date.now()?'Hết hạn':k.used>=k.limit?'Hết dung lượng':'Đang nhận'}
+async function dropAction(op,params={}){
+ const who=mail,channel=rpc
+ if(!studioOwner||!channel||!who)throw Error('Chỉ chủ studio có quyền quản lý link.')
+ const ticket=await channel('dropTicket')
+ if(!who||who!==mail||channel!==rpc||typeof ticket!=='string'||!ticket)throw Error('Hãy kết nối lại Studio.')
+ const res=await fetch('/drop-api',{method:'POST',body:JSON.stringify({op,ticket,...params}),credentials:'omit',cache:'no-store'})
+ if(!res.ok)throw Error('Không kết nối được Drop. Vui lòng thử lại.')
+ const data=await res.json()
+ if(data.error)throw Error(data.error)
+ if(who!==mail||channel!==rpc)throw Error('Phiên đã đóng.')
+ return data.data
+}
+async function loadLinks(){
+ if(ticketsBusy||!studioOwner||!mail)return
+ ticketsBusy=true;dropError='';displayLinks()
+ try{const rows=await dropAction('list');dropRows=rows.reverse();dropMail=mail}
+ catch(e){dropError=e.message}
+ finally{ticketsBusy=false;displayLinks()}
+}
+function clearStudio(){
+ studioOwner=false;dropRows=[];dropMail='';dropError='';actions.close();actions.replaceChildren()
+}
+function newInvite(){
+ const dt=new Date(Date.now()+604800000)
+ sheet('Tạo link nhận file','<p>Mỗi lần khách gửi sẽ tạo một thư mục riêng trên Drive.</p><form id="newInvite"><label>Tên thư mục<input name="label" required maxlength="80" pattern="[^/]+" placeholder="Ví dụ: Lễ cưới An và Minh"></label><label>Nhận file đến<input type="datetime-local" name="until" required value="'+new Date(+dt-dt.getTimezoneOffset()*60000).toISOString().slice(0,16)+'"></label><label>Dung lượng tối đa (GiB)<input type="number" name="quota" required min="0.01" max="100" step="0.01" value="1"></label><p>Chỉ gửi link cho người bạn tin tưởng. Người có link nhận file có thể dùng hạn mức này.</p><button class="dark all">Tạo link</button><p role="alert"></p></form>')
+ $('#newInvite').onsubmit=async e=>{
+  e.preventDefault();const f=e.target,b=f.querySelector('button'),v=new FormData(f)
+  const label=v.get('label').trim(),until=+new Date(v.get('until')),limit=Math.round(Number(v.get('quota'))*1073741824)
+  if(!label||!(until>Date.now())){f.querySelector('[role=alert]').textContent='Nhập tên và thời gian trong tương lai.';return}
+  b.disabled=true;b.textContent='Đang tạo…'
+  try{
+   const code=await dropAction('issue',{label,limit,until})
+   if(typeof code!=='string')throw Error('Không tạo được link.')
+   if(actions.open&&f.isConnected)showLink({code,label,limit,until,used:0,received:[]})
+   await loadLinks()
+  }catch(err){b.disabled=false;b.textContent='Tạo link';f.querySelector('[role=alert]').textContent=err.message}
+ }
+}
+let selectedLink
+function linkInfo(i){showLink(dropRows[i])}
+function showLink(k){
+ selectedLink=k
+ const send=dropURL+'#send='+k.code
+ const invite=k.code&&keyStatus(k)==='Đang nhận'
+ sheet(k.label,'<p>'+keyStatus(k)+' · Đến '+new Date(k.until).toLocaleString('vi')+'<br>Đã dùng '+(k.used/1073741824).toLocaleString('vi',{maximumFractionDigits:3})+' / '+(k.limit/1073741824).toLocaleString('vi',{maximumFractionDigits:2})+' GiB</p>'+
+ (invite?uiButton('Sao chép link gửi khách','copyInvite(this,true)','all dark')+'<a class="all light" target="_blank" rel="noopener" href="'+esc(send)+'">Xem như khách ↗</a><label>Mã gửi file<input readonly id="showCode" value="'+esc(k.code)+'"></label>'+uiButton('Sao chép mã','copyInvite(this,false)','minor'):!k.code&&keyStatus(k)==='Đang nhận'?'<p>Mã cũ vẫn dùng được. Nếu đã mất mã, hãy tạo link mới.</p>':'')+
+ (k.until>Date.now()&&k.id?uiButton(k.locked?'Mở lại link':'Khóa nhận file','changeLock(this)','all light'):'')+'<small>Khóa nhận file không thu hồi link xem đã gửi.</small><h2>Thư mục đã nhận</h2>'+
+ ((k.received||[]).map(r=>'<a class="item" target="_blank" rel="noopener" href="'+dropURL+'#view='+esc(r.share)+'">'+esc(r.name)+(r.count?' · '+r.count+' file':'')+' ↗</a>').join('')||'<p>Chưa có file.</p>'))
+}
+async function copyInvite(b,asLink){
+ const value=(asLink?dropURL+'#send=':'')+selectedLink.code
+ try{await navigator.clipboard.writeText(value);b.textContent='Đã sao chép'}catch{let field=document.createElement('input');field.readOnly=true;field.value=value;b.after(field);field.select()}
+}
+async function changeLock(b){
+ const k=selectedLink;b.disabled=true
+ try{
+ const rows=await dropAction('toggle',{id:k.id,locked:!k.locked})
+ dropRows=rows.reverse();displayLinks()
+ if(b.isConnected)showLink(rows.find(x=>x.id===k.id))
+ }catch(e){b.disabled=false;b.textContent=e.message}
+}
+function render(){
+ const focus=document.activeElement?.id==='query',cursor=focus?$('#query').selectionStart:0
+ const nav=[0,2,3,4]
+ $('nav').innerHTML=['Khám phá','Đã lưu','Buổi chụp','Studio'].map((name,i)=>{
+ const n=nav[i],active=page===n
+ return '<button '+(active?'class="active" aria-current="page"':'')+' onclick="go('+n+')"><span><svg viewBox="0 0 24 24"><path d="'+glyph[n]+'"/></svg></span>'+name+'</button>'
+ }).join('')
+ let body=''
+ if(page===0){
+ body='<h1>Tìm dáng chụp</h1><label class="find">'+icon(1)+'<input id="query" type="search" placeholder="Tìm áo dài, tựa vai, dạo biển…" aria-label="Tìm dáng" oninput="q=this.value;gallery()"></label><div class="filters">'+uiButton('Tất cả','filterBy(-1)',!cat?'selected':'')+albums.map((a,i)=>uiButton(esc(a.path),'filterBy('+i+')',a.id===cat?'selected':'')).join('')+'</div><div id="status" role="status"></div>'
+ }else if(page===2)body='<h1>Dáng đã lưu</h1><p>Mở ảnh để thêm vào buổi chụp.</p>'
+ else if(page===3)body=sessionDetail&&(current()||sharedIndex>=0)?uiButton('← Buổi chụp','sessionDetail=false;sharedIndex=-1;render()','minor')+shootPanel():shootList()
+ else body=studioPage()
+ $('main').innerHTML=body+(page===4||page===3&&!sessionDetail?'':'<div id="gallery"></div>')
+ if(page===4){
+  badge();displayLinks()
+  if(studioOwner&&mail&&dropMail!==mail&&!dropError)loadLinks()
+  return
+ }
+ if(page===0){$('#query').value=q;if(focus){$('#query').focus();$('#query').setSelectionRange(cursor,cursor)}}
+ statusText();gallery()
+}
+function filterBy(i){
+ cat=albums[i]?.id||''
+ document.querySelectorAll('.filters button').forEach((b,j)=>{b.classList.toggle('selected',j===i+1);b.setAttribute('aria-pressed',j===i+1)})
+ gallery()
+}
+function gallery(){
+ const shown=shared[sharedIndex],g=$('#gallery')
+ if(!g)return
+ list=page===0?items.filter(p=>(!cat||p.parents.includes(cat))&&norm(p.path+' '+p.name).includes(norm(q.trim()))):page===2?chosen('fav'):shown?shown.set.map(get).filter(Boolean):chosen('set')
+ g.className=list.length?'grid':'empty'
+ if(!list.length){
+ g.innerHTML=busy?'Đang tải ảnh…':page===2?'Chạm trái tim trên ảnh để lưu dáng.':page===3?'Mở ảnh trong Khám phá để thêm vào buổi chụp.':q?'Không có kết quả. Thử tìm bằng từ khác.':'Chưa có ảnh trong album này.'
+ if(!busy&&page!==3)g.innerHTML+='<br>'+uiButton(page===0&&!items.length?'Thử lại':'Xem tất cả dáng',page===0&&!items.length?'sync()':'go(0)','minor')
+ return
+ }
+ g.innerHTML=list.map((p,i)=>{
+ const fav=state.fav.includes(p.id),done=(shown||state).done?.includes(p.id)
+ return '<div class="wrap"><button class="photo" onclick="openAt('+i+')">'+picture(p)+'<span class="cap">'+title(p)+'</span></button>'+(shown?'':'<button aria-label="'+(fav?'Bỏ lưu':'Lưu')+' '+title(p)+'" aria-pressed="'+fav+'" class="heart '+(fav?'on':'')+'" onclick="toggle(\'fav\',list['+i+'])">'+icon(2)+'</button>')+(done&&page===3?'<small class="taken">✓ Đã chụp</small>':'')+'</div>'
+ }).join('')
+}
 
-  g.innerHTML = list
-    .map((p, j) => {
-      let on = state.fav.includes(p.id),
-        add = state.set.includes(p.id);
-      if (shown)
-        return (
-          '<div class=wrap><button class=photo aria-label="Xem ' +
-          title(p) +
-          '" onclick="openAt(' +
-          j +
-          ')">' +
-          picture(p) +
-          "</button><span class=cap>" +
-          title(p) +
-          "</span></div>"
-        );
-      return (
-        '<div class=wrap><button class=photo aria-label="Xem ' +
-        title(p) +
-        '" onclick="openAt(' +
-        j +
-        ')">' +
-        picture(p) +
-        '</button><button aria-label="Yêu thích" aria-pressed="' +
-        on +
-        '" class="heart ' +
-        (on ? "on" : "") +
-        "\" onclick=\"toggle('fav',list[" +
-        j +
-        '])">' +
-        icon(2) +
-        '</button><button class="heart add ' +
-        (add ? "added" : "") +
-        '" aria-label="' +
-        (add ? "Bỏ khỏi" : "Thêm vào") +
-        " buổi chụp\" onclick=\"toggle('set',list[" +
-        j +
-        '])">' +
-        (add ? "✓" : "+") +
-        "</button><span class=cap>" +
-        (state.done.includes(p.id) ? "✓ " : "") +
-        title(p) +
-        "</span><span class=meta>" +
-        esc(p.path) +
-        "</span></div>"
-      );
-    })
-    .join("");
-}
-function randomPose() {
-  if (list.length) openAt(Math.floor(Math.random() * list.length));
-  else if (items.length) {
-    go(1);
-    openAt(Math.floor(Math.random() * list.length));
-  } else go(1);
-}
 function openAt(j) {
   if (!list[j]) return;
   slides = list.slice();
@@ -715,7 +681,15 @@ function view() {
         "</button>"
       : "") +
     "</div>";
-  if (sharedIndex >= 0) d.querySelector(".flex:last-child").remove();
+  if(sharedIndex<0){
+ const controls=d.querySelector('.flex:last-child')
+ controls.children[1].onclick=()=>{if(page===3&&add)toggle('set',p);else selectForShoot()}
+ if(page!==3){
+  controls.children[1].textContent=add?'✓ Đã thêm · Chọn buổi khác':'+ Thêm vào buổi chụp'
+  if(controls.children.length>2)controls.lastElementChild.remove()
+ }
+}
+if (sharedIndex >= 0) d.querySelector(".flex:last-child").remove();
   d.querySelector(".pic").onclick = () => d.classList.toggle("hide");
 }
 d.onclose = () => render();
@@ -744,9 +718,17 @@ function refresh() {
 }
 setInterval(refresh, 10000);
 document.addEventListener("visibilitychange", refresh);
-sync();
-render();
-
+function navigate(){
+ const n=({'#studio':4,'#saved':2,'#sessions':3})[location.hash]||0
+ go(n)
+}
+window.addEventListener('popstate',()=>{if(d.open)d.close();if(actions.open)actions.close();navigate()})
+sync()
+render()
+window.addEventListener('DOMContentLoaded',()=>{
+ if(location.hash)navigate()
+ try{if(localStorage.pbReconnect==='1'&&!mail&&page!==4)window.connectGoogle()}catch{}
+})
 function askStudio(label, initial = "") {
   return new Promise((resolve) => {
     let box = document.getElementById("entryForm"),

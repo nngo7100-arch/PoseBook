@@ -19,7 +19,7 @@
 <div id="secret"></div><div id="keys"></div></details></main>
 <script>
 const $=id=>document.getElementById(id), el=(tag,text,parent)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
-const mb=n=>(n/1048576).toLocaleString('vi',{maximumFractionDigits:2})+' MiB'
+const mb=n=>n<1024?n+' byte':n<1048576?(n/1024).toLocaleString('vi',{maximumFractionDigits:2})+' KiB':(n/1048576).toLocaleString('vi',{maximumFractionDigits:2})+' MiB'
 async function api(op,key,params={}){
  const r=await fetch('/drop-api',{method:'POST',body:JSON.stringify({op,key,...params}),credentials:'omit',cache:'no-store'})
  if(!r.ok)throw Error('Không kết nối được Drive. Thử lại sau.')

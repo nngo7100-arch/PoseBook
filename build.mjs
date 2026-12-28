@@ -25,7 +25,10 @@ console.log("Source and configuration checks passed.");
 if (!process.argv.includes("--check")) {
   mkdirSync("dist", { recursive: true });
   for (const file of files) writeFileSync("dist/" + file, read(file));
-  if (!pages) writeFileSync("dist/index.html", html.replaceAll('href="/upload', 'href="https://posebook-studio.pages.dev/upload'));
+  const version=(process.env.CF_PAGES_COMMIT_SHA||process.env.VERCEL_GIT_COMMIT_SHA||'local').slice(0,12)
+  let entry=html.replace(/\/(admin\.js|gallery\.js|style\.css|config\.js)"/g,'/$1?v='+version+'"')
+  if (!pages) entry=entry.replaceAll('href="/upload', 'href="https://posebook-studio.pages.dev/upload')
+  writeFileSync("dist/index.html",entry)
   if (pages) {
     writeFileSync("dist/upload.html",read("upload.html"));
     writeFileSync("dist/_worker.js", read("pages-worker.mjs"));

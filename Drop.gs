@@ -36,6 +36,7 @@ function doPost(e){
  try{
   check_(e.contentLength<6000000)
   const a=JSON.parse(e.postData.contents)
+  if(a.op==='visibility')return ContentService.createTextOutput(JSON.stringify({data:db.getKeys().filter(x=>x.startsWith('hide:')).map(x=>x.slice(5))})).setMimeType(ContentService.MimeType.JSON)
   check_(lock.tryLock(15000),'Đang bận, hãy thử lại.')
   result={data:route_(a)}
  }catch(err){result={error:err.safe||'Không thể thực hiện. Kiểm tra dung lượng Drive và thử lại.'}}
@@ -62,6 +63,12 @@ function route_(a){
   return {files,name:f.getName(),drive:f.getUrl()}
  }
  const signed=authorized_(a)
+ if(signed&&a.op==='hidePhoto'){
+  check_(typeof a.photo==='string'&&/^[a-zA-Z0-9_-]{10,150}$/.test(a.photo)&&typeof a.hide==='boolean')
+  const id='hide:'+hash_(a.photo)
+  if(a.hide)db.setProperty(id,'1');else db.deleteProperty(id)
+  return a.hide
+ }
  check_(signed||typeof a.key==='string'&&/^[a-f0-9]{32,64}$/.test(a.key),'Mã không hợp lệ.')
  const h=signed?'':hash_(a.key)
  if(signed||h===db.getProperty('admin')){

@@ -782,6 +782,7 @@ small{font:12px/1.45 system-ui;display:block}
 button,a{touch-action:manipulation;cursor:pointer}a{text-decoration:none;color:inherit}
 .find{display:flex;gap:10px;align-items:center;background:#eeefe9;padding:0 14px;border-radius:28px;color:#53675d}
 .find input{margin:0;border:0;padding:12px 0;background:none;border-radius:0}.find input::placeholder{font-size:14px;color:#637268}
+.find #query{margin:0;padding:12px 0}
 .filters{display:flex;overflow:auto;gap:8px;scrollbar-width:none;margin:14px -18px 16px;padding:0 18px}
 .filters button{flex:none;font-size:13px;font-weight:550;background:#fffefb;border:1px solid #dce1d8;min-height:38px;padding:0 15px;border-radius:25px}
 .filters button.selected{background:#204d3d;border-color:#204d3d;color:white}

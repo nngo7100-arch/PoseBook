@@ -63,6 +63,28 @@ function retry(el, id) {
     el.src = "https://drive.google.com/thumbnail?id=" + id + "&sz=w1200";
   } else el.parentNode.classList.add("bad");
 }
+const visibility=new Set(),photoHashes=new Map()
+async function photoKey(id){
+ if(!photoHashes.has(id)){
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id))
+  photoHashes.set(id,btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_'))
+ }
+ return photoHashes.get(id)
+}
+let visibilityRev=0
+async function readVisibility(){
+ const start=visibilityRev
+ if(location.origin!=='https://posebook-studio.pages.dev')return
+ try{
+  const r=await fetch('/drop-api',{method:'POST',body:JSON.stringify({op:'visibility'}),credentials:'omit',signal:AbortSignal.timeout(12000)})
+  const {data}=await r.json()
+  if(!Array.isArray(data)||start!==visibilityRev)return
+  visibility.clear()
+  data.forEach(key=>visibility.add(key))
+  try{localStorage.pbVisibility=JSON.stringify(data)}catch{}
+ }catch{}
+}
+try{JSON.parse(localStorage.pbVisibility||'[]').forEach(id=>visibility.add(id))}catch{}
 async function sync() {
   if (!root) {
     msg = "Chế độ phát triển · Cấu hình studio.json để hiển thị album.";
@@ -71,6 +93,7 @@ async function sync() {
   }
   if (busy) return;
   busy = true;
+  const hiddenRequest=readVisibility()
   last = Date.now();
   msg = "Đang cập nhật ảnh…";
   statusText();
@@ -135,6 +158,7 @@ async function sync() {
     }
   }
   while (queue.length) await Promise.all(queue.splice(0, 4).map(scan));
+  await Promise.all([hiddenRequest,...rows.map(p=>photoKey(p.id))])
   let sort = (a, b) =>
     a.path.localeCompare(b.path, "vi", { numeric: true }) ||
     Number(b.name === "cover") - Number(a.name === "cover") ||
@@ -539,7 +563,7 @@ function displayLinks(){
 function keyStatus(k){return k.locked?'Đã khóa':k.until<=Date.now()?'Hết hạn':k.used>=k.limit?'Hết dung lượng':'Đang nhận'}
 async function dropAction(op,params={}){
  const who=mail,channel=rpc
- if(!studioOwner||!channel||!who)throw Error('Chỉ chủ studio có quyền quản lý link.')
+  if(!studioOwner||!channel||!who)throw Error('Chỉ chủ studio có quyền thực hiện thao tác này.')
  const ticket=await channel('dropTicket')
  if(!who||who!==mail||channel!==rpc||typeof ticket!=='string'||!ticket)throw Error('Hãy kết nối lại Studio.')
  const res=await fetch('/drop-api',{method:'POST',body:JSON.stringify({op,ticket,...params}),credentials:'omit',cache:'no-store'})
@@ -552,7 +576,12 @@ async function dropAction(op,params={}){
 async function loadLinks(){
  if(ticketsBusy||!studioOwner||!mail)return
  ticketsBusy=true;dropError='';displayLinks()
- try{const rows=await dropAction('list');dropRows=rows.reverse();dropMail=mail}
+ try{const rows=await dropAction('list');dropRows=rows.reverse();dropMail=mail
+  if(actions.open&&selectedLink&&$('#showCode')){
+   const match=rows.find(r=>r.code===selectedLink.code)
+   if(match)showLink(match)
+  }
+ }
  catch(e){dropError=e.message}
  finally{ticketsBusy=false;displayLinks()}
 }
@@ -628,7 +657,7 @@ function filterBy(i){
 function gallery(){
  const shown=shared[sharedIndex],g=$('#gallery')
  if(!g)return
- list=page===0?items.filter(p=>(!cat||p.parents.includes(cat))&&norm(p.path+' '+p.name).includes(norm(q.trim()))):page===2?chosen('fav'):shown?shown.set.map(get).filter(Boolean):chosen('set')
+ list=page===0?items.filter(p=>!visibility.has(photoHashes.get(p.id))&&(!cat||p.parents.includes(cat))&&norm(p.path+' '+p.name).includes(norm(q.trim()))):page===2?chosen('fav'):shown?shown.set.map(get).filter(Boolean):chosen('set')
  g.className=list.length?'grid':'empty'
  if(!list.length){
  g.innerHTML=busy?'Đang tải ảnh…':page===2?'Chạm trái tim trên ảnh để lưu dáng.':page===3?'Mở ảnh trong Khám phá để thêm vào buổi chụp.':q?'Không có kết quả. Thử tìm bằng từ khác.':'Chưa có ảnh trong album này.'

@@ -209,6 +209,23 @@
       });
       im.onclick = () => b.click();
       b.classList.toggle("dark", selected.has(id));
+      if(data.owner&&location.origin==='https://posebook-studio.pages.dev'){
+        const visibilityButton=button(row,'Đang kiểm tra…',()=>run(async()=>{
+          const key=await photoKey(id),hide=!visibility.has(key)
+          await dropAction('hidePhoto',{photo:id,hide})
+          visibilityRev++
+          if(hide)visibility.add(key);else visibility.delete(key)
+          try{localStorage.pbVisibility=JSON.stringify([...visibility])}catch{}
+          visibilityButton.textContent=hide?'Hiện lại':'Ẩn khỏi Khám phá'
+          if(page===0)gallery()
+          return hide?'Đã ẩn khỏi Khám phá. Ảnh và quyền chia sẻ trên Drive vẫn giữ nguyên.':'Đã hiện ảnh trong Khám phá.'
+        }))
+        visibilityButton.disabled=true
+        photoKey(id).then(key=>{
+          visibilityButton.textContent=visibility.has(key)?'Hiện lại':'Ẩn khỏi Khám phá'
+          visibilityButton.disabled=false
+        })
+      }
       button(row, "Đổi tên", async () => {
         let ext = name.match(/\.[^.]+$/)?.[0] || "",
           n = (

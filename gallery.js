@@ -430,7 +430,7 @@ function hero(s) {
     " dáng · Đã chụp " +
     s.done.length +
     "</p><span class=pill>Mở buổi chụp　→</span></div>" +
-    (cover ? picture(cover) : coverArt(v.path)) +
+    (cover ? picture(cover) : coverArt(s.name)) +
     "</button>"
   );
 }
@@ -568,7 +568,7 @@ function render() {
           '" onclick="go(0,\'' +
           v.id +
           "')\">" +
-          (cover ? picture(cover) : "<span class=motif>✳</span>") +
+          (cover ? picture(cover) : coverArt(v.path)) +
           "<div class=label>" +
           esc(v.path.split(" / ").pop()) +
           "<span>" +

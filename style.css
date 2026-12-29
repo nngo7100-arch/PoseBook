@@ -873,3 +873,7 @@ nav button span{display:grid;place-items:center;width:53px;height:30px;border-ra
 @keyframes rise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 @media(min-width:768px){#filterDialog{inset:var(--anchor) var(--edge) auto auto;width:395px;border-radius:18px;max-height:calc(100dvh - var(--anchor) - 12px)}#filterDialog::backdrop{background:#122b2010}}
 @media(prefers-reduced-motion:reduce){#filterDialog[open]{animation:none}}
+#facets .facet button small,#filterDialog .facet button small{display:inline;color:inherit;font:inherit;font-size:12px;opacity:.9;margin:0 0 0 3px}
+#facets .facet button[aria-pressed=true] small,#filterDialog .facet button[aria-pressed=true] small{opacity:1}
+#facets button:focus-visible,#filterDialog button:focus-visible{outline:2px solid #997038;outline-offset:-3px}
+#facets .applied button{overflow-wrap:anywhere;white-space:normal}

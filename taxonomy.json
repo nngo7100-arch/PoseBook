@@ -1,0 +1,256 @@
+{
+  "category": [
+    {
+      "id": "ky-yeu",
+      "name": "Kỷ yếu",
+      "subject": [
+        {
+          "id": "ky-yeu-s-0",
+          "name": "Nam"
+        },
+        {
+          "id": "ky-yeu-s-1",
+          "name": "Nữ"
+        },
+        {
+          "id": "ky-yeu-s-2",
+          "name": "Đôi"
+        },
+        {
+          "id": "ky-yeu-s-3",
+          "name": "Nhóm"
+        },
+        {
+          "id": "ky-yeu-s-4",
+          "name": "Cả lớp"
+        }
+      ],
+      "style": [
+        {
+          "id": "ky-yeu-t-0",
+          "name": "Cử nhân"
+        },
+        {
+          "id": "ky-yeu-t-1",
+          "name": "Vest"
+        },
+        {
+          "id": "ky-yeu-t-2",
+          "name": "Áo dài"
+        },
+        {
+          "id": "ky-yeu-t-3",
+          "name": "Thanh xuân"
+        },
+        {
+          "id": "ky-yeu-t-4",
+          "name": "Đồng phục"
+        }
+      ]
+    },
+    {
+      "id": "cuoi",
+      "name": "Cưới",
+      "subject": [
+        {
+          "id": "cuoi-s-0",
+          "name": "Cô dâu"
+        },
+        {
+          "id": "cuoi-s-1",
+          "name": "Chú rể"
+        },
+        {
+          "id": "cuoi-s-2",
+          "name": "Cặp đôi"
+        },
+        {
+          "id": "cuoi-s-3",
+          "name": "Gia đình"
+        }
+      ],
+      "style": [
+        {
+          "id": "cuoi-t-0",
+          "name": "Váy cưới"
+        },
+        {
+          "id": "cuoi-t-1",
+          "name": "Vest"
+        },
+        {
+          "id": "cuoi-t-2",
+          "name": "Áo dài cưới"
+        },
+        {
+          "id": "cuoi-t-3",
+          "name": "Hàn Quốc"
+        },
+        {
+          "id": "cuoi-t-4",
+          "name": "Cổ điển"
+        }
+      ]
+    },
+    {
+      "id": "ca-nhan",
+      "name": "Cá nhân",
+      "subject": [
+        {
+          "id": "ca-nhan-s-0",
+          "name": "Nam"
+        },
+        {
+          "id": "ca-nhan-s-1",
+          "name": "Nữ"
+        }
+      ],
+      "style": [
+        {
+          "id": "ca-nhan-t-0",
+          "name": "Áo dài"
+        },
+        {
+          "id": "ca-nhan-t-1",
+          "name": "Đời thường"
+        },
+        {
+          "id": "ca-nhan-t-2",
+          "name": "Công sở"
+        },
+        {
+          "id": "ca-nhan-t-3",
+          "name": "Dạ hội"
+        }
+      ]
+    },
+    {
+      "id": "concept",
+      "name": "Concept",
+      "subject": [
+        {
+          "id": "concept-s-0",
+          "name": "Nam"
+        },
+        {
+          "id": "concept-s-1",
+          "name": "Nữ"
+        },
+        {
+          "id": "concept-s-2",
+          "name": "Đôi"
+        },
+        {
+          "id": "concept-s-3",
+          "name": "Nhóm"
+        }
+      ],
+      "style": [
+        {
+          "id": "concept-t-0",
+          "name": "Nàng thơ"
+        },
+        {
+          "id": "concept-t-1",
+          "name": "Cổ trang"
+        },
+        {
+          "id": "concept-t-2",
+          "name": "Vintage"
+        },
+        {
+          "id": "concept-t-3",
+          "name": "Cá tính"
+        }
+      ]
+    },
+    {
+      "id": "sinh-nhat",
+      "name": "Sinh nhật",
+      "subject": [
+        {
+          "id": "sinh-nhat-s-0",
+          "name": "Bé"
+        },
+        {
+          "id": "sinh-nhat-s-1",
+          "name": "Nam"
+        },
+        {
+          "id": "sinh-nhat-s-2",
+          "name": "Nữ"
+        },
+        {
+          "id": "sinh-nhat-s-3",
+          "name": "Gia đình"
+        },
+        {
+          "id": "sinh-nhat-s-4",
+          "name": "Nhóm"
+        }
+      ],
+      "style": [
+        {
+          "id": "sinh-nhat-t-0",
+          "name": "Công chúa"
+        },
+        {
+          "id": "sinh-nhat-t-1",
+          "name": "Tối giản"
+        },
+        {
+          "id": "sinh-nhat-t-2",
+          "name": "Tiệc"
+        }
+      ]
+    }
+  ],
+  "pose": [
+    {
+      "id": "p-0",
+      "name": "Đứng"
+    },
+    {
+      "id": "p-1",
+      "name": "Ngồi"
+    },
+    {
+      "id": "p-2",
+      "name": "Nằm"
+    },
+    {
+      "id": "p-3",
+      "name": "Dựa"
+    },
+    {
+      "id": "p-4",
+      "name": "Đi"
+    },
+    {
+      "id": "p-5",
+      "name": "Nhảy"
+    }
+  ],
+  "location": [
+    {
+      "id": "l-0",
+      "name": "Studio"
+    },
+    {
+      "id": "l-1",
+      "name": "Ngoài trời"
+    },
+    {
+      "id": "l-2",
+      "name": "Trường học"
+    },
+    {
+      "id": "l-3",
+      "name": "Biển"
+    },
+    {
+      "id": "l-4",
+      "name": "Quán cà phê"
+    }
+  ]
+}

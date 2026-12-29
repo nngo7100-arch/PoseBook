@@ -128,6 +128,7 @@
       await load(root);
       el("sign").hidden = true;
       panel.hidden = false;
+      if(studioOwner&&modal.open)modal.close();
       return "";
     });
   });
@@ -268,7 +269,7 @@
     el("account").textContent = data.mail;
     el("members").hidden = !data.owner;
     studioOwner=!!data.owner
-    if(page===4)render()
+    if(page===4||page===0)render()
     el("people").replaceChildren();
     for (let email of data.team)
       button(el("people"), "Thu hồi · " + email, () => {
@@ -416,6 +417,7 @@
       URL.revokeObjectURL(url);
     }
   }
+  window.prepareJPEG=compress;
   el("send").onclick = () => {
     if (
       !queue.length ||
@@ -578,11 +580,11 @@ function tagEditor(host,doc,save){
 async function manageLabels(){
  sheet('Quản lý nhãn','<p>Đang đọc danh sách…</p>')
  try{
-  const doc=await dropAction('catalogRead',{refresh:true})
+  const doc=await libraryDoc(true)
   if(!actions.open||!studioOwner)return
   sheet('Quản lý nhãn','<details><summary>Chưa phân loại ('+doc.pending.length+')</summary><ul></ul></details><div class="tagEditor"></div>')
   for(const p of doc.pending){let li=document.createElement('li');li.textContent=p.name;actions.querySelector('ul').append(li)}
   if(doc.preview){actions.querySelector('.tagEditor').textContent='Chưa kích hoạt danh mục.';return}
-  tagEditor(actions.querySelector('.tagEditor'),doc,async(tags,rev)=>{const r=await dropAction('catalogLabels',{tags,rev});last=0;return r})
+  tagEditor(actions.querySelector('.tagEditor'),doc,async(tags,rev)=>{const r=await dropAction('catalogLabels',{tags,rev});await acceptDoc(r);libraryRows();return r})
  }catch(e){if(actions.open)sheet('Quản lý nhãn','<p>'+esc(e.message)+'</p>')}
 }

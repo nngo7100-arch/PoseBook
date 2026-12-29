@@ -163,6 +163,10 @@
       working = false;
       panel.disabled = false;
       el("backStudio").disabled = false;
+      if (waitingForAlbum) {
+        waitingForAlbum = false;
+        if (modal.open && !panel.hidden && data) window.openPhotos(true);
+      }
     }
   }
   function button(where, text, fn) {
@@ -438,9 +442,16 @@
     modal.close();
     go(3);
   };
+  let waitingForAlbum = false;
   window.openPhotos = async (create) => {
+    if (working && port && mail && panel.hidden) {
+      waitingForAlbum = create;
+      modal.showModal();
+      modal.scrollTop = 0;
+      return;
+    }
     if (!port || !mail || !data || working || panel.hidden) return window.loginProfile();
-    modal.showModal();
+    if (!modal.open) modal.showModal();
     modal.scrollTop = 0;
     if (create) {
       const name = (await askStudio("Tên album mới"))?.trim();

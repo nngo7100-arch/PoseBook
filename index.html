@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/style.css"><body><header class="top"><button class=brand onclick="go(0)">posebook<i>.</i></button>
 <div class=flex><a class=drop href="/upload" aria-label="Drop · Gửi file"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>Drop</a><button id="manage" hidden>Studio</button></div></header>
 
-<main></main><nav aria-label="Điều hướng chính"></nav><dialog id="viewer"></dialog><dialog id="actions"></dialog><div id="toast" role="status" hidden></div>
+<main></main><nav aria-label="Điều hướng chính"></nav><dialog id="viewer"></dialog><dialog id="actions"></dialog><dialog id="filterDialog" aria-labelledby="filterTitle"><div class="resultBar"><h2 id="filterTitle">Bộ lọc</h2><button onclick="this.closest('dialog').close()">Đóng</button></div><div id="extraChoices"></div></dialog><div id="toast" role="status" hidden></div>
 
 <dialog id="studio" aria-label="Quản lý studio">
 <header><h2>Posebook Studio</h2><button id="backStudio">✕ Đóng</button></header>

@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import assert from "node:assert/strict";
 const read = (f) => readFileSync(f, "utf8");
 const cfg = JSON.parse(read("studio.json"));
+cfg.catalogMode = process.env.CF_PAGES==="1";
 const pages = process.env.CF_PAGES === "1";
 if (pages) cfg.origin = "https://posebook-studio.pages.dev";
 const files = ["index.html", "gallery.js", "admin.js", "style.css"];

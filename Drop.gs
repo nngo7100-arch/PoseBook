@@ -182,6 +182,7 @@ function photoTags_(tags,x){
 function catalogView_(doc,owner){
  const photos=[],pending=[]
  for(const f of doc.files){
+  if(f.absent)continue
   let tags
   try{tags=photoTags_(doc.tags,f.tags)}catch(e){if(owner)pending.push(f);continue}
   if(owner||!db.getProperty('hide:'+hash_(f.id)))photos.push({id:f.id,name:f.name,width:f.width,height:f.height,...tags})
@@ -205,7 +206,7 @@ function catalogRoute_(a,owner){
   return {rev:0,tags:seedTags_(),photos:[],pending:[],preview:true}
  }
  const doc=JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString())
- if(a.op==='catalogRead')return catalogView_(doc,owner)
+ if(a.op==='catalogRead'){if(owner&&a.refresh===true)refreshPhotos_(doc);return catalogView_(doc,owner)}
  tagCheck_(owner&&a.rev===doc.rev,'Dữ liệu đã thay đổi. Mở lại để tải bản mới.')
  if(a.op==='catalogLabels'){
   const next=cleanTags_(a.tags)
@@ -252,4 +253,28 @@ function backupAndInitializeCatalog_(){
   tagCheck_(manifest.getBlob().getDataAsString()===json)
   writeCatalog_({rev:1,tags:seedTags_(),files:files.map(({id,name})=>({id,name,tags:null})),backup:vault.getId()})
  }finally{lock.releaseLock()}
+}
+function refreshPhotos_(doc){
+ const source=db.getProperty('catalogSourceId')
+ if(!source)return
+ const current=new Map(doc.files.map(x=>[x.id,x])),files=[]
+ function walk(folder){
+  if(folder.isTrashed())return
+  const it=folder.getFiles()
+  while(it.hasNext()){
+   const f=it.next()
+   if(f.isTrashed()||!(f.getMimeType().startsWith('image/')||/\.(heic|heif|avif|webp|png|bmp|gif|tiff?|jpe?g)$/i.test(f.getName())))continue
+   const id=f.getId()
+   files.push({...current.get(id),id,name:f.getName(),tags:current.get(id)?.tags||null,absent:false})
+   current.delete(id)
+  }
+  const sub=folder.getFolders()
+  while(sub.hasNext())walk(sub.next())
+ }
+ walk(DriveApp.getFolderById(source))
+ for(const f of current.values())files.push({...f,absent:true})
+ const order=(a,b)=>a.id.localeCompare(b.id)
+ if(JSON.stringify(files.sort(order))!==JSON.stringify(doc.files.sort(order))){
+  doc.files=files;doc.rev++;writeCatalog_(doc)
+ }
 }

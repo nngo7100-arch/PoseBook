@@ -85,7 +85,22 @@ async function readVisibility(){
  }catch{}
 }
 try{JSON.parse(localStorage.pbVisibility||'[]').forEach(id=>visibility.add(id))}catch{}
+let catalogTags=null
+async function readCatalog(){
+ last=Date.now();
+ busy=true
+ try{
+  const r=await fetch('/drop-api',{method:'POST',body:JSON.stringify({op:'catalogPublic'}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(18000)})
+  const doc=(await r.json()).data
+  const titles=new Map(doc.tags.category.map(c=>[c.id,c.name]))
+  items=doc.photos.map(p=>({...p,path:titles.get(p.category),parents:[]}))
+  catalogTags=doc.tags;indexCatalog();albums=[];cat='';last=Date.now();msg=''
+ }catch{
+  items=[];albums=[];msg='Có lỗi khi tải thư viện. Vui lòng thử lại.'
+ }finally{busy=false;if(!d.open)render()}
+}
 async function sync() {
+  if(window.poseConfig.catalogMode===true){if(!busy)await Promise.all([readCatalog(),readVisibility()]);return}
   if (!root) {
     msg = "Chế độ phát triển · Cấu hình studio.json để hiển thị album.";
     statusText();
@@ -354,16 +369,17 @@ function importGuest() {
   save();
   render();
 }
-function go(n, c = "") {
+function go(n, c = "", restore=false) {
   if(n===1)n=0
   sessionDetail=false
   page = n;
   if(n===4&&window.connectGoogle&&!mail)window.connectGoogle()
   if(n===4)dropMail=''
   const hash=['home','home','saved','sessions','studio'][n]
-  if(location.hash!=='#'+hash&&!(hash==='home'&&!location.hash))history.pushState(null,'','#'+hash)
-  cat = c;
-  q = "";
+  if(!restore&&location.hash!=='#'+hash&&!(hash==='home'&&!location.hash))history.pushState(null,'','#'+hash)
+  cat = c;typing=false
+  const url=restore&&n===0?parseFilters(location.hash):{data:blank(),query:''}
+  selectedTags=url.data;q=url.query
   sharedIndex = -1;
   render();
   scrollTo(0, 0);
@@ -557,7 +573,7 @@ function studioPage(){
  if(!mail)return content+'<section class="boxS"><h2>Đăng nhập Studio</h2><p>Dùng tài khoản Google của chủ studio hoặc thành viên được mời để quản lý ảnh và album.</p>'+uiButton('Đăng nhập bằng Google','loginProfile()','dark all')+'<small id="loginInfo">Khách xem ảnh hoặc gửi file không cần đăng nhập.</small></section><a class="item" href="/upload">Gửi file cho studio →</a><details class="settings"><summary>Quản trị bằng mã</summary><a class="minor" href="/upload#admin">Mở quản trị Drop</a></details>'
  const photos='<section class="boxS"><h2>Ảnh và album</h2><p>Ảnh đăng ở đây sẽ xuất hiện công khai trong Khám phá.</p><div class="albumActions">'+uiButton('↑ Tải ảnh lên','openPhotos(false)','dark')+uiButton('＋ Tạo album','openPhotos(true)')+'</div>'+uiButton('Quản lý ảnh và album →','loginProfile()','minor')+'</section>'
  const drop=studioOwner?'<section class="boxS"><h2>Nhận file từ khách</h2><p>Gửi link để khách tải file gốc lên Drive của bạn.</p>'+uiButton('＋ Tạo link nhận file','newInvite()','dark all')+'<details class="settings"><summary>Link và file đã nhận</summary>'+uiButton('Làm mới','loadLinks()','minor')+'<div id="receipts"></div></details></section>':''
- return content+photos+drop+'<details class="settings"><summary>Tài khoản và đồng bộ</summary><div id="identity"></div><a class="minor" href="/upload#admin">Quản trị Drop bằng mã</a>'+uiButton('Đăng xuất',"document.getElementById('logoutStudio').click()",'minor')+'</details>'
+ return content+photos+(studioOwner?uiButton('Quản lý nhãn và ảnh chưa phân loại','manageLabels()','item'):'')+drop+'<details class="settings"><summary>Tài khoản và đồng bộ</summary><div id="identity"></div><a class="minor" href="/upload#admin">Quản trị Drop bằng mã</a>'+uiButton('Đăng xuất',"document.getElementById('logoutStudio').click()",'minor')+'</details>'
 }
 function displayLinks(){
  const box=$('#receipts');if(!box)return
@@ -639,7 +655,7 @@ function render(){
  }).join('')
  let body=''
  if(page===0){
- body='<h1>Tìm dáng chụp</h1><label class="find">'+icon(1)+'<input id="query" type="search" placeholder="Tìm áo dài, tựa vai, dạo biển…" aria-label="Tìm dáng" oninput="q=this.value;gallery()"></label>'+albumMenu()+'<div id="status" role="status"></div>'
+ body='<h1>Tìm dáng chụp</h1><label class="find">'+icon(1)+'<input id="query" type="search" placeholder="Tìm áo dài, tựa vai, dạo biển…" aria-label="Tìm dáng" oninput="queryChange(this.value)" onblur="typing=false"></label><section id="facets"></section><div id="status" role="status"></div>'
  }else if(page===2)body='<h1>Dáng đã lưu</h1><p>Mở ảnh để thêm vào buổi chụp.</p>'
  else if(page===3)body=sessionDetail&&(current()||sharedIndex>=0)?uiButton('← Buổi chụp','sessionDetail=false;sharedIndex=-1;render()','minor')+shootPanel():shootList()
  else body=studioPage()
@@ -652,20 +668,93 @@ function render(){
  if(page===0){$('#query').value=q;if(focus){$('#query').focus();$('#query').setSelectionRange(cursor,cursor)}}
  statusText();gallery()
 }
-function albumMenu(){
- const current=albums.find(a=>a.id===cat)
- const chain=current?.parents||[]
- const chip=(a,i)=>uiButton(esc(a.folderName||a.path.split(' / ').pop()),'filterBy('+i+')',a.id===cat?'selected':'')
- const trail=chain.map(id=>albums.findIndex(a=>a.id===id)).filter(i=>i>=0).map(i=>chip(albums[i],i))
- const children=albums.map((a,i)=>(a.parents.at(-2)||'')===(current?.id||'')?chip(a,i):'').join('')
- const all=uiButton('Tất cả','filterBy(-1)',cat?'':'selected')
- return (current?'<div class="filters crumbs">'+[all,...trail].join('<span aria-hidden="true">›</span>')+'</div>':'')+
- (children||!current?'<div class="filters">'+(current?'':all)+children+'</div>':'')
+const groups=['category','subject','style','pose','location']
+const labels={category:'Thể loại',subject:'Đối tượng',style:'Phong cách',pose:'Tư thế',location:'Bối cảnh'}
+const blank=()=>Object.fromEntries(groups.map(k=>[k,[]]))
+let selectedTags=blank(),tagNames=new Map(),typing=false
+function parseFilters(hash){
+ const params=new URLSearchParams(hash.split('?')[1]||''),data=blank()
+ for(const k of groups)data[k]=[...new Set(params.getAll(k).filter(id=>/^[a-z][a-z0-9-]{0,63}$/.test(id)))].slice(0,k==='category'?1:200)
+ return {data,query:params.get('q')||''}
 }
-function filterBy(i){
- cat=albums[i]?.id||''
- render()
+function searchUrl(data,query){
+ const p=new URLSearchParams()
+ for(const k of groups)for(const id of data[k])p.append(k,id)
+ if(query)p.set('q',query)
+ return '#home'+(p.size?'?'+p:'')
 }
+function photoTerms(p,names){
+ return norm([p.name,...groups.flatMap(k=>[p[k]].flat().map(id=>names.get(id)))].join(' '))
+}
+function matches(p,filters,query,skip=''){
+ if(query&&!p.terms.includes(query))return false
+ return groups.every(k=>k===skip||(skip==='category'&&(k==='subject'||k==='style'))||!filters[k].length||filters[k].some(id=>Array.isArray(p[k])?p[k].includes(id):id===p[k]))
+}
+function indexCatalog(){
+ tagNames=new Map()
+ for(const c of catalogTags.category)for(const t of [c,...c.subject,...c.style])tagNames.set(t.id,t.name)
+ for(const t of [...catalogTags.pose,...catalogTags.location])tagNames.set(t.id,t.name)
+ for(const p of items)p.terms=photoTerms(p,tagNames)
+}
+function groupOptions(k){
+ const c=catalogTags?.category.find(x=>x.id===selectedTags.category[0])
+ return (k==='style'||k==='subject'?c?.[k]:catalogTags?.[k])||[]
+}
+function facet(k){
+ const subset=items.filter(p=>matches(p,selectedTags,norm(q.trim()),k))
+ const all=k==='category'?'<button data-key="category" data-id="" aria-pressed="'+(!selectedTags.category.length)+'">Tất cả <small>'+subset.length+'</small></button>':''
+ let counts=new Map()
+ for(const p of subset)for(const id of [p[k]].flat())counts.set(id,(counts.get(id)||0)+1)
+ const choices=groupOptions(k).filter(t=>counts.has(t.id)).map(t=>'<button data-key="'+k+'" data-id="'+t.id+'" aria-pressed="'+selectedTags[k].includes(t.id)+'">'+esc(t.name)+' <small>'+counts.get(t.id)+'</small></button>').join('')
+ return choices||all?'<div class="facet '+k+'" role="group" aria-label="'+labels[k]+'">'+all+choices+'</div>':''
+}
+function filterControls(){
+ const f=$('#facets')
+ if(!f)return
+ const active=groups.flatMap(k=>selectedTags[k].map(id=>'<button data-key="'+k+'" data-id="'+id+'" data-remove="true" aria-label="Bỏ '+esc(tagNames.get(id)||id)+'">'+esc(tagNames.get(id)||id)+' ×</button>'))
+ if(q)active.unshift('<button data-key="q" aria-label="Bỏ từ khóa">'+esc(q)+' ×</button>')
+ const extra=selectedTags.pose.length+selectedTags.location.length
+ f.innerHTML=facet('category')+facet('subject')+facet('style')+'<div class="resultBar"><span role="status">'+(busy&&!items.length?'Đang tải…':list.length+' ảnh')+'</span><button id="moreTags" aria-haspopup="dialog" onclick="openFilters()">Bộ lọc'+(extra?' ('+extra+')':'')+' ▾</button></div>'+(active.length?'<div class="applied">'+active.join('')+'<button data-key="clear">Xóa bộ lọc</button></div>':'')
+ const dlg=$('#filterDialog')
+ if(dlg?.open)drawExtra()
+}
+function drawExtra(){
+ const pose=facet('pose'),place=facet('location')
+ $('#extraChoices').innerHTML=(pose?'<h3>Tư thế</h3>'+pose:'')+(place?'<h3>Bối cảnh</h3>'+place:'')+(!pose&&!place?'<p>Không có lựa chọn phù hợp. Thử bỏ bớt bộ lọc.</p>':'')+'<div class="resultBar"><button data-key="clear">Xóa bộ lọc</button><button class="dark" onclick="this.closest(\'dialog\').close()">Xem '+list.length+' ảnh</button></div>'
+}
+function openFilters(){
+ const dlg=$('#filterDialog')
+ const r=$('#moreTags').getBoundingClientRect()
+ dlg.style.setProperty('--anchor',Math.min(r.bottom+6,innerHeight-260)+'px')
+ dlg.style.setProperty('--edge',Math.max(16,innerWidth-r.right)+'px')
+ drawExtra();dlg.showModal()
+}
+function commitFilters(replace=false){
+ const url=searchUrl(selectedTags,q)
+ if(location.hash!==url)history[replace?'replaceState':'pushState'](null,'',url)
+ if($('#query').value!==q)$('#query').value=q
+ gallery()
+}
+function queryChange(value){
+ q=value;commitFilters(typing);typing=true
+}
+document.addEventListener('click',event=>{
+ const b=event.target.closest('#facets button[data-key],#filterDialog button[data-key]')
+ if(!b)return
+ const {key:k,id,remove}=b.dataset,within=b.closest('dialog')||$('#facets')
+ typing=false
+ if(k==='clear'){selectedTags=blank();q=''}
+ else if(k==='q')q=''
+ else if(k==='category'){
+   if(remove||selectedTags.category[0]!==id){selectedTags.category=!remove&&id?[id]:[];selectedTags.subject=[];selectedTags.style=[]}
+ }else selectedTags[k]=selectedTags[k].includes(id)?selectedTags[k].filter(v=>v!==id):[...selectedTags[k],id]
+ commitFilters()
+ const next=[...within.querySelectorAll('button')].find(x=>x.dataset.key===k&&x.dataset.id===id&&x.dataset.remove===remove)
+ const focus=next||within.querySelector('button')
+ focus?.focus({preventScroll:true})
+ if(next?.parentElement.classList.contains('facet'))next.scrollIntoView({block:'nearest',inline:'nearest'})
+})
+
 const masonry = typeof ResizeObserver==='function' ? new ResizeObserver(entries=>{
   for(const {target,contentRect} of entries){
     if(!target.isConnected||!contentRect.height)continue
@@ -676,10 +765,11 @@ function gallery(){
  masonry?.disconnect()
  const shown=shared[sharedIndex],g=$('#gallery')
  if(!g)return
- list=page===0?items.filter(p=>!visibility.has(photoHashes.get(p.id))&&(!cat||p.parents.includes(cat))&&norm(p.path+' '+p.name).includes(norm(q.trim()))):page===2?chosen('fav'):shown?shown.set.map(get).filter(Boolean):chosen('set')
+ list=page===0?items.filter(p=>matches(p,selectedTags,norm(q.trim()))):page===2?chosen('fav'):shown?shown.set.map(get).filter(Boolean):chosen('set')
+ if(page===0)filterControls()
  g.className=list.length?(masonry?'grid masonry':'grid'):'empty'
  if(!list.length){
- g.innerHTML=busy?'Đang tải ảnh…':page===2?'Chạm trái tim trên ảnh để lưu dáng.':page===3?'Mở ảnh trong Khám phá để thêm vào buổi chụp.':q?'Không có kết quả. Thử tìm bằng từ khác.':'Chưa có ảnh trong album này.'
+ g.innerHTML=busy?'Đang tải ảnh…':page===2?'Chạm trái tim trên ảnh để lưu dáng.':page===3?'Mở ảnh trong Khám phá để thêm vào buổi chụp.':q?'Không có kết quả. Thử tìm bằng từ khác.':'Không tìm thấy ảnh. Hãy bỏ bớt một nhãn ở trên.'
  if(!busy&&page!==3)g.innerHTML+='<br>'+uiButton(page===0&&!items.length?'Thử lại':'Xem tất cả dáng',page===0&&!items.length?'sync()':'go(0)','minor')
  return
  }
@@ -763,15 +853,15 @@ d.onkeydown = (e) => {
   if (e.key === "ArrowLeft") step(-1);
 };
 function refresh() {
-  if (!document.hidden && !d.open && Date.now() - last >= 300000) sync();
+  if (!document.hidden && !d.open && !$('#filterDialog').open && Date.now() - last >= 300000) sync();
 }
 setInterval(refresh, 10000);
 document.addEventListener("visibilitychange", refresh);
 function navigate(){
- const n=({'#studio':4,'#saved':2,'#sessions':3})[location.hash]||0
- go(n)
+ const n=({'#studio':4,'#saved':2,'#sessions':3})[location.hash.split('?')[0]]||0
+ go(n,'',true)
 }
-window.addEventListener('popstate',()=>{if(d.open)d.close();if(actions.open)actions.close();navigate()})
+window.addEventListener('popstate',()=>{if($('#filterDialog').open)$('#filterDialog').close();if(d.open)d.close();if(actions.open)actions.close();navigate()})
 sync()
 render()
 window.addEventListener('DOMContentLoaded',()=>{

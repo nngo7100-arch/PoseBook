@@ -140,3 +140,23 @@ console.log('Profile isolation, sharing, revocation and concurrent edits passed.
  assert.throws(()=>ctx.catalogRoute_({op:'catalogLabels',rev:2,tags},true))
  console.log('Simulated backup failure, initialization, rollback snapshot, stale revisions and label removal passed.')
 }
+{
+ const code=readFileSync('gallery.js','utf8'),tags=JSON.parse(readFileSync('taxonomy.json','utf8'))
+ const ctx={URLSearchParams}
+ runInNewContext(code.slice(code.indexOf('const norm ='),code.indexOf('const library ='))+code.slice(code.indexOf('const groups='),code.indexOf('function indexCatalog()'))+';this.normalize=norm;this.empty=blank',ctx)
+ const names=new Map([...tags.category,...tags.pose,...tags.location,...tags.category.flatMap(c=>[...c.subject,...c.style])].map(t=>[t.id,t.name]))
+ const rows=[['ky-yeu',1,2,0,1],['ky-yeu',0,2,1,0],['ky-yeu',1,1,1,0],['ca-nhan',1,0,0,1]].map(([c,s,t,p,l],i)=>{
+  const x={name:'Ảnh '+i,category:c,subject:c+'-s-'+s,style:[c+'-t-'+t],pose:['p-'+p],location:['l-'+l]}
+  x.terms=ctx.photoTerms(x,names);return x
+ })
+ const filter=ctx.empty()
+ const n=(q='',skip='')=>rows.filter(p=>ctx.matches(p,filter,ctx.normalize(q),skip)).length
+ assert.equal(n('ao dai'),3);assert.equal(n('đứng'),2);assert.equal(n('ngoai troi'),2);assert.equal(n('anh 2'),1)
+ filter.category=['ky-yeu'];assert.equal(n(),3)
+ filter.subject=['ky-yeu-s-1'];assert.equal(n(),2)
+ filter.style=['ky-yeu-t-2'];assert.equal(n(),1);assert.equal(n('','style'),2)
+ filter.subject.push('ky-yeu-s-0');assert.equal(n(),2)
+ filter.pose=['p-0','p-1'];filter.location=['l-0'];assert.equal(n(),1)
+ assert.deepEqual(JSON.parse(JSON.stringify(ctx.parseFilters(ctx.searchUrl(filter,'áo dài & biển')))),{data:JSON.parse(JSON.stringify(filter)),query:'áo dài & biển'})
+ console.log('3 clicks, facet counts, AND/OR, accent search, URL roundtrip passed.')
+}

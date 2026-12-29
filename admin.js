@@ -460,7 +460,7 @@
           (total - failed.length) +
           " / " +
           total +
-          " ảnh lên Google Drive.",
+          " ảnh lên Google Drive. Ảnh mới cần được phân loại trước khi hiện ở Khám phá.",
         ...errors,
       ].join("\n");
     });
@@ -502,6 +502,7 @@
     if (!port) closeConnection();
     if(mail&&page===4)render();
     if (changed) {
+      if(studioOwner && window.poseConfig.catalogMode) dropAction("catalogRead",{refresh:true}).then(()=>{last=0;if(!busy)sync()}).catch(()=>notify("Mở Quản lý nhãn để cập nhật danh sách ảnh."))
       last = 0;
       if (!busy) sync();
       changed = false;
@@ -515,3 +516,73 @@
     }
   };
 })();
+
+function tagEditor(host,doc,save){
+ let tags=JSON.parse(JSON.stringify(doc.tags)),cat=tags.category[0]?.id,group='subject'
+ const groups={category:'Thể loại',subject:'Đối tượng',style:'Phong cách',pose:'Tư thế',location:'Bối cảnh'}
+ function el(parent,type,text,cls){
+  const node=document.createElement(type)
+  if(text!=null)node.textContent=text
+  if(cls)node.className=cls
+  parent.append(node);return node
+ }
+ function draw(){
+  host.replaceChildren()
+  const tabs=el(host,'div',null,'tagTabs')
+  for(const [k,name] of Object.entries(groups)){
+   const b=el(tabs,'button',name)
+   b.setAttribute('aria-pressed',k===group)
+   b.onclick=()=>{group=k;draw()}
+  }
+  let list=tags[group]
+  if(['subject','style'].includes(group)){
+   const picker=el(host,'label','Thể loại đang chỉnh')
+   const select=el(picker,'select')
+   for(const c of tags.category)select.add(new Option(c.name,c.id,false,c.id===cat))
+   select.onchange=()=>{cat=select.value;draw()}
+   list=tags.category.find(c=>c.id===cat)[group]
+  }
+  const box=el(host,'div',null,'tagList')
+  for(const item of list){
+   const row=el(box,'div'),input=el(row,'input')
+   input.maxLength=60;input.value=item.name;input.setAttribute('aria-label',groups[group]+' '+item.name)
+   input.oninput=()=>item.name=input.value
+   const remove=el(row,'button','Xóa')
+   remove.disabled=list.length===1&&['category','subject'].includes(group)
+   remove.onclick=()=>{
+    if(!confirm('Xóa “'+item.name+'” khỏi danh sách?'))return
+    list.splice(list.indexOf(item),1)
+    if(group==='category'&&cat===item.id)cat=list[0].id
+    draw()
+   }
+  }
+  const add=el(host,'button','＋ Thêm '+groups[group].toLowerCase())
+  const uid=()=> 't-'+crypto.randomUUID()
+  add.onclick=()=>{
+   const item={id:uid(),name:''}
+   if(group==='category'){item.subject=[{id:uid(),name:'Đối tượng mới'}];item.style=[];cat=item.id}
+   list.push(item);draw();Array.from(host.querySelectorAll('input')).at(-1).focus()
+  }
+  const status=el(host,'p','Đổi tên sẽ giữ liên kết với ảnh. Không thể xóa nhãn đang dùng.')
+  status.setAttribute('role','status')
+  const submit=el(host,'button',doc.preview?'Lưu thử trên máy này':'Lưu danh sách nhãn','dark all')
+  submit.onclick=async()=>{
+   host.inert=true
+   try{const result=await save(tags,doc.rev);doc.rev=result.rev;status.textContent=doc.preview?'Đã lưu thử trên máy này. Drive không thay đổi.':'Đã lưu danh sách nhãn.'}
+   catch(e){status.textContent=e.safe||e.message||'Không thể lưu.'}
+   finally{host.inert=false}
+  }
+ }
+ draw()
+}
+async function manageLabels(){
+ sheet('Quản lý nhãn','<p>Đang đọc danh sách…</p>')
+ try{
+  const doc=await dropAction('catalogRead',{refresh:true})
+  if(!actions.open||!studioOwner)return
+  sheet('Quản lý nhãn','<details><summary>Chưa phân loại ('+doc.pending.length+')</summary><ul></ul></details><div class="tagEditor"></div>')
+  for(const p of doc.pending){let li=document.createElement('li');li.textContent=p.name;actions.querySelector('ul').append(li)}
+  if(doc.preview){actions.querySelector('.tagEditor').textContent='Chưa kích hoạt danh mục.';return}
+  tagEditor(actions.querySelector('.tagEditor'),doc,async(tags,rev)=>{const r=await dropAction('catalogLabels',{tags,rev});last=0;return r})
+ }catch(e){if(actions.open)sheet('Quản lý nhãn','<p>'+esc(e.message)+'</p>')}
+}

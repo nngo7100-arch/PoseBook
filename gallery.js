@@ -40,7 +40,7 @@ const norm = (s) =>
 const library = () => items,
   get = (id) => library().find((p) => p.id === id),
   chosen = (k) => state[k].map(get).filter(Boolean);
-const title = (p) => esc(p.name),
+const title = (p) => esc(p.path || 'Ảnh tạo dáng'),
   buttons = ["Studio", "Ảnh mẫu", "Đã lưu", "Buổi chụp"];
 function picture(p, big = false) {
   return (
@@ -552,9 +552,11 @@ function shootList(){
  return '<div class="between"><h1>Buổi chụp</h1>'+uiButton('＋ Tạo mới','createShoot()','pill dark')+'</div><p>Tập hợp các dáng cần chụp và đánh dấu khi đã chụp xong.</p>'+profile.shoots.map((s,i)=>row(s,i,false)).join('')+(shared.length?'<h2>Được chia sẻ</h2>'+shared.map((s,i)=>row(s,i,true)).join(''):'')+(mail?uiButton('Nhập dữ liệu từ máy này','importGuest()','minor'):'')
 }
 function studioPage(){
- let content='<div class="between"><h1>Studio</h1>'+(mail?uiButton('Đăng xuất',"document.getElementById('logoutStudio').click()",'minor'):'')+'</div>'
- if(!mail)return content+'<div class="boxS"><h2>Quản lý studio của bạn</h2><p>Đăng nhập để tải ảnh lên, tạo album và đồng bộ buổi chụp.</p>'+uiButton('Tiếp tục với Google','loginProfile()','dark all')+'<small id="loginInfo">Dùng tài khoản studio hoặc thành viên được mời.</small></div><a class="item" href="/upload">Gửi file bằng mã →</a><a class="minor" href="/upload#admin">Dùng mã quản trị Drop</a>'
- return content+'<section class="boxS"><h2>Thư viện ảnh mẫu</h2><p>Chọn album để đăng ảnh công khai lên Khám phá.</p><div class="albumActions">'+uiButton('↑ Tải ảnh lên','openPhotos(false)','dark')+uiButton('＋ Tạo album','openPhotos(true)')+'</div>'+uiButton('Quản lý ảnh và album →','loginProfile()','minor')+'</section><div id="identity"></div>'+(studioOwner?'<div class="accent"><b>POSEBOOK DROP</b><h2>Nhận file từ khách</h2><p>Khách mở link và gửi file gốc mà không cần đăng nhập.</p>'+uiButton('＋ Tạo link nhận file','newInvite()','all white')+'</div><div class="between"><h2>Link và file đã nhận</h2>'+uiButton('Làm mới','loadLinks()','minor')+'</div><div id="receipts"></div>':'')+'<a class="minor" href="/upload#admin">Dùng mã quản trị Drop</a>'
+ const content='<h1>Studio</h1>'
+ if(!mail)return content+'<section class="boxS"><h2>Đăng nhập Studio</h2><p>Dùng tài khoản Google của chủ studio hoặc thành viên được mời để quản lý ảnh và album.</p>'+uiButton('Đăng nhập bằng Google','loginProfile()','dark all')+'<small id="loginInfo">Khách xem ảnh hoặc gửi file không cần đăng nhập.</small></section><a class="item" href="/upload">Gửi file cho studio →</a><details class="settings"><summary>Quản trị bằng mã</summary><a class="minor" href="/upload#admin">Mở quản trị Drop</a></details>'
+ const photos='<section class="boxS"><h2>Ảnh và album</h2><p>Ảnh đăng ở đây sẽ xuất hiện công khai trong Khám phá.</p><div class="albumActions">'+uiButton('↑ Tải ảnh lên','openPhotos(false)','dark')+uiButton('＋ Tạo album','openPhotos(true)')+'</div>'+uiButton('Quản lý ảnh và album →','loginProfile()','minor')+'</section>'
+ const drop=studioOwner?'<section class="boxS"><h2>Nhận file từ khách</h2><p>Gửi link để khách tải file gốc lên Drive của bạn.</p>'+uiButton('＋ Tạo link nhận file','newInvite()','dark all')+'<details class="settings"><summary>Link và file đã nhận</summary>'+uiButton('Làm mới','loadLinks()','minor')+'<div id="receipts"></div></details></section>':''
+ return content+photos+drop+'<details class="settings"><summary>Tài khoản và đồng bộ</summary><div id="identity"></div><a class="minor" href="/upload#admin">Quản trị Drop bằng mã</a>'+uiButton('Đăng xuất',"document.getElementById('logoutStudio').click()",'minor')+'</details>'
 }
 function displayLinks(){
  const box=$('#receipts');if(!box)return
@@ -654,11 +656,18 @@ function filterBy(i){
  document.querySelectorAll('.filters button').forEach((b,j)=>{b.classList.toggle('selected',j===i+1);b.setAttribute('aria-pressed',j===i+1)})
  gallery()
 }
+const masonry = typeof ResizeObserver==='function' ? new ResizeObserver(entries=>{
+  for(const {target,contentRect} of entries){
+    if(!target.isConnected||!contentRect.height)continue
+    target.parentElement.style.gridRowEnd='span '+Math.ceil((contentRect.height+10)/2)
+  }
+}) : null
 function gallery(){
+ masonry?.disconnect()
  const shown=shared[sharedIndex],g=$('#gallery')
  if(!g)return
  list=page===0?items.filter(p=>!visibility.has(photoHashes.get(p.id))&&(!cat||p.parents.includes(cat))&&norm(p.path+' '+p.name).includes(norm(q.trim()))):page===2?chosen('fav'):shown?shown.set.map(get).filter(Boolean):chosen('set')
- g.className=list.length?'grid':'empty'
+ g.className=list.length?(masonry?'grid masonry':'grid'):'empty'
  if(!list.length){
  g.innerHTML=busy?'Đang tải ảnh…':page===2?'Chạm trái tim trên ảnh để lưu dáng.':page===3?'Mở ảnh trong Khám phá để thêm vào buổi chụp.':q?'Không có kết quả. Thử tìm bằng từ khác.':'Chưa có ảnh trong album này.'
  if(!busy&&page!==3)g.innerHTML+='<br>'+uiButton(page===0&&!items.length?'Thử lại':'Xem tất cả dáng',page===0&&!items.length?'sync()':'go(0)','minor')
@@ -666,8 +675,9 @@ function gallery(){
  }
  g.innerHTML=list.map((p,i)=>{
  const fav=state.fav.includes(p.id),done=(shown||state).done?.includes(p.id)
- return '<div class="wrap"><button class="photo" onclick="openAt('+i+')">'+picture(p)+'<span class="cap">'+title(p)+'</span></button>'+(shown?'':'<button aria-label="'+(fav?'Bỏ lưu':'Lưu')+' '+title(p)+'" aria-pressed="'+fav+'" class="heart '+(fav?'on':'')+'" onclick="toggle(\'fav\',list['+i+'])">'+icon(2)+'</button>')+(done&&page===3?'<small class="taken">✓ Đã chụp</small>':'')+'</div>'
+ return '<div class="wrap"><button class="photo" onclick="openAt('+i+')">'+picture(p)+'</button>'+(shown?'':'<button aria-label="'+(fav?'Bỏ lưu':'Lưu')+' '+title(p)+'" aria-pressed="'+fav+'" class="heart '+(fav?'on':'')+'" onclick="toggle(\'fav\',list['+i+'])">'+icon(2)+'</button>')+(done&&page===3?'<small class="taken">✓ Đã chụp</small>':'')+'</div>'
  }).join('')
+ if(masonry)g.querySelectorAll('.photo').forEach(el=>masonry.observe(el))
 }
 
 function openAt(j) {

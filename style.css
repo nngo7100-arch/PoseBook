@@ -819,3 +819,18 @@ nav button span{display:grid;place-items:center;width:53px;height:30px;border-ra
 #studio #files{display:block;width:100%;min-width:0;padding:8px;border:1px dashed #929b8e;border-radius:14px}
 #files::file-selector-button{background:#23372d;color:white;border:0;border-radius:10px;padding:12px;margin-right:8px;font:inherit}
 #studio #toolsStudio{min-width:0}
+
+#gallery.grid.masonry{grid-auto-rows:2px;row-gap:0;column-gap:10px;align-items:start;grid-auto-flow:row dense}
+#gallery .wrap{min-width:0;position:relative}
+#gallery .photo .pic{aspect-ratio:auto;border-radius:16px;background:#e8ece7}
+#gallery .photo img{position:static;width:100%;height:auto;display:block;object-fit:contain;aspect-ratio:auto 3/4}
+#gallery .taken{bottom:8px}
+#gallery .heart{box-shadow:0 1px 6px #142f211c}
+.settings{margin:12px 0;border-top:1px solid #dbe3dc;padding:4px 0}
+.settings summary{cursor:pointer;list-style:none;font-weight:600;padding:15px 2px;display:flex;justify-content:space-between;align-items:center}
+.settings summary::-webkit-details-marker{display:none}
+.settings summary:after{content:'＋';font-size:18px}
+.settings[open] summary:after{content:'−'}
+.settings .minor{display:inline-flex;align-items:center;margin-right:12px}
+@media(min-width:650px){#gallery.grid.masonry{column-gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:950px){#gallery.grid.masonry{grid-template-columns:repeat(4,minmax(0,1fr))}}

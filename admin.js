@@ -273,13 +273,13 @@
       let id = await call(op, args);
       changed = true;
       await load(op === "create" ? id : dir.value);
-      return "Đã cập nhật Drive.";
+      return op==="create" ? "Đã tạo album. Chọn ảnh bên dưới để đăng." : "Đã cập nhật Drive.";
     });
   }
   dir.onchange = () => run(() => load());
   el("reloadAlbum").onclick = () => run(() => load());
   el("make").onclick = async () => {
-    let name = (await askStudio("Tên thư mục con"))?.trim();
+    let name = (await askStudio(dir.value===root?"Tên album mới":"Tên album con"))?.trim();
     if (name) change("create", { name });
   };
   el("retitle").onclick = async () => {
@@ -437,6 +437,19 @@
   el("mySets").onclick = () => {
     modal.close();
     go(3);
+  };
+  window.openPhotos = async (create) => {
+    if (!port || !mail || !data || working || panel.hidden) return window.loginProfile();
+    modal.showModal();
+    modal.scrollTop = 0;
+    if (create) {
+      const name = (await askStudio("Tên album mới"))?.trim();
+      if (!name) { modal.close(); return; }
+      await change("create", { name, dir: root });
+    } else {
+      await run(() => load());
+    }
+    if (modal.open) dir.scrollIntoView({block:"center"});
   };
   window.loginProfile = () => el("manage").click();
   el("manage").onclick = () => {

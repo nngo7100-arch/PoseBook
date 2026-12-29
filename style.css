@@ -813,3 +813,9 @@ nav button span{display:grid;place-items:center;width:53px;height:30px;border-ra
 #studio .entry{padding-top:12px}.boxS h2{margin:0}.boxS p{margin:6px 0 12px}.boxS .controls button:last-child{color:#944222}
 @media(max-width:360px){body{padding-inline:12px}.filters{padding-inline:12px;margin-inline:-12px}.top .brand{font-size:26px}#gallery.grid{gap:12px 8px}}
 @media(min-width:650px){#gallery.grid{gap:22px 16px}.top{height:86px}}
+
+.albumActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+.albumActions button{padding:12px 4px;min-height:48px;font-size:15px}
+#studio #files{display:block;width:100%;min-width:0;padding:8px;border:1px dashed #929b8e;border-radius:14px}
+#files::file-selector-button{background:#23372d;color:white;border:0;border-radius:10px;padding:12px;margin-right:8px;font:inherit}
+#studio #toolsStudio{min-width:0}

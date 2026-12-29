@@ -258,6 +258,11 @@
       dir.add(new Option(label, value, false, value === current));
       if (value !== current) el("dest").add(new Option(label, value));
     }
+    if (dir.value !== current) {
+      dir.selectedIndex=-1;
+      throw Error("Không tìm thấy album đã chọn. Hãy làm mới trước khi tiếp tục.");
+    }
+    el("make").textContent=current===root?"＋ Tạo album":"＋ Tạo album con";
     el("move").disabled = !el("dest").options.length;
     el("retitle").hidden = current === root;
     el("account").textContent = data.mail;
@@ -282,10 +287,32 @@
   }
   dir.onchange = () => run(() => load());
   el("reloadAlbum").onclick = () => run(() => load());
-  el("make").onclick = async () => {
-    let name = (await askStudio(dir.value===root?"Tên album mới":"Tên album con"))?.trim();
-    if (name) change("create", { name });
-  };
+  async function createAlbum() {
+    if (!dir.value || dir.value !== data?.current) {
+      note.textContent="Hãy chọn lại album cha.";
+      return true;
+    }
+    const label=document.createElement("label"), parent=document.createElement("select");
+    label.textContent="Album cha";
+    parent.id="albumParent";
+    for(const [id,path] of data.folders) {
+      parent.add(new Option(id===root?"Studio (cấp đầu tiên)":path,id,false,id===dir.value));
+    }
+    label.append(parent);
+    el("entryLabel").before(label);
+    let name;
+    try {
+      name=(await askStudio("Tên album mới"))?.trim();
+    } finally { label.remove(); }
+    if (!name) return false;
+    if (!parent.value || !data.folders.some(([id])=>id===parent.value)) {
+      note.textContent="Album cha không còn trong danh sách. Hãy làm mới.";
+      return true;
+    }
+    await change("create", {name,dir:parent.value});
+    return true;
+  }
+  el("make").onclick = createAlbum;
   el("retitle").onclick = async () => {
     let name = (
       await askStudio("Tên mới", dir.selectedOptions[0].text.split(" / ").pop())
@@ -454,9 +481,7 @@
     if (!modal.open) modal.showModal();
     modal.scrollTop = 0;
     if (create) {
-      const name = (await askStudio("Tên album mới"))?.trim();
-      if (!name) { modal.close(); return; }
-      await change("create", { name, dir: root });
+      if (!await createAlbum()) { modal.close(); return; }
     } else {
       await run(() => load());
     }

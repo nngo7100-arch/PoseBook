@@ -134,6 +134,7 @@ async function sync() {
           seen.add(id);
           let dir = {
             id,
+            folderName: name,
             path: f.path ? f.path + " / " + name : name,
             parents: [...f.parents, id],
           };
@@ -638,7 +639,7 @@ function render(){
  }).join('')
  let body=''
  if(page===0){
- body='<h1>Tìm dáng chụp</h1><label class="find">'+icon(1)+'<input id="query" type="search" placeholder="Tìm áo dài, tựa vai, dạo biển…" aria-label="Tìm dáng" oninput="q=this.value;gallery()"></label><div class="filters">'+uiButton('Tất cả','filterBy(-1)',!cat?'selected':'')+albums.map((a,i)=>uiButton(esc(a.path),'filterBy('+i+')',a.id===cat?'selected':'')).join('')+'</div><div id="status" role="status"></div>'
+ body='<h1>Tìm dáng chụp</h1><label class="find">'+icon(1)+'<input id="query" type="search" placeholder="Tìm áo dài, tựa vai, dạo biển…" aria-label="Tìm dáng" oninput="q=this.value;gallery()"></label>'+albumMenu()+'<div id="status" role="status"></div>'
  }else if(page===2)body='<h1>Dáng đã lưu</h1><p>Mở ảnh để thêm vào buổi chụp.</p>'
  else if(page===3)body=sessionDetail&&(current()||sharedIndex>=0)?uiButton('← Buổi chụp','sessionDetail=false;sharedIndex=-1;render()','minor')+shootPanel():shootList()
  else body=studioPage()
@@ -651,10 +652,19 @@ function render(){
  if(page===0){$('#query').value=q;if(focus){$('#query').focus();$('#query').setSelectionRange(cursor,cursor)}}
  statusText();gallery()
 }
+function albumMenu(){
+ const current=albums.find(a=>a.id===cat)
+ const chain=current?.parents||[]
+ const chip=(a,i)=>uiButton(esc(a.folderName||a.path.split(' / ').pop()),'filterBy('+i+')',a.id===cat?'selected':'')
+ const trail=chain.map(id=>albums.findIndex(a=>a.id===id)).filter(i=>i>=0).map(i=>chip(albums[i],i))
+ const children=albums.map((a,i)=>(a.parents.at(-2)||'')===(current?.id||'')?chip(a,i):'').join('')
+ const all=uiButton('Tất cả','filterBy(-1)',cat?'':'selected')
+ return (current?'<div class="filters crumbs">'+[all,...trail].join('<span aria-hidden="true">›</span>')+'</div>':'')+
+ (children||!current?'<div class="filters">'+(current?'':all)+children+'</div>':'')
+}
 function filterBy(i){
  cat=albums[i]?.id||''
- document.querySelectorAll('.filters button').forEach((b,j)=>{b.classList.toggle('selected',j===i+1);b.setAttribute('aria-pressed',j===i+1)})
- gallery()
+ render()
 }
 const masonry = typeof ResizeObserver==='function' ? new ResizeObserver(entries=>{
   for(const {target,contentRect} of entries){

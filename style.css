@@ -834,3 +834,8 @@ nav button span{display:grid;place-items:center;width:53px;height:30px;border-ra
 .settings .minor{display:inline-flex;align-items:center;margin-right:12px}
 @media(min-width:650px){#gallery.grid.masonry{column-gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:950px){#gallery.grid.masonry{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+#entryForm #albumParent{display:block;max-width:100%;width:100%;font:400 16px system-ui;color:inherit;background:white;border:1px solid #c6d2ca;border-radius:12px;padding:12px 8px;margin:8px 0 18px}
+.filters.crumbs{align-items:center;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.filters.crumbs button{padding:0 10px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.filters.crumbs+.filters{margin-top:6px}
